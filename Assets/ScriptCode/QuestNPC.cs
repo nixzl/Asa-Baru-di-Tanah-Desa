@@ -48,6 +48,13 @@ public class QuestNPC : MonoBehaviour, Interact
     };
 
     [TextArea(2, 4)]
+    public string[] busyMainMissionDialogue = new string[]
+    {
+        "Kamu masih memiliki Misi Utama yang sedang berjalan.",
+        "Selesaikan dan klaim hadiah misi tersebut dulu sebelum mengambil Misi Utama baru!"
+    };
+
+    [TextArea(2, 4)]
     public string[] readyToClaimDialogue = new string[]
     {
         "Tugasmu sudah selesai! Buka panel Misi dan tekan 'Oke' untuk mengambil hadiahmu.",
@@ -112,6 +119,11 @@ public class QuestNPC : MonoBehaviour, Interact
 
     public void Interact()
     {
+        if (PlayerAnimator.Instance != null)
+        {
+            PlayerAnimator.Instance.TriggerInteract(transform.position);
+        }
+
         if (DialogueManager.Instance == null || QuestManager.Instance == null) return;
 
         NPCMission currentEntry = GetCurrentMissionEntry();
@@ -132,20 +144,19 @@ public class QuestNPC : MonoBehaviour, Interact
             return;
         }
 
-        // 1. Not accepted yet OR previously failed -> Offer/Retry via dialogue
+       // 1. Not accepted yet OR previously failed
         if (!QuestManager.Instance.HasQuest(mission) || mission.isFailed)
         {
+            // Block offering a new Main Mission if another Main Mission is currently active
+            if (mission.category == QuestCategory.MisiUtama && QuestManager.Instance.HasActiveMainQuest(out _))
+            {
+                DialogueManager.Instance.StartDialogue(npcName, busyMainMissionDialogue, npcPortrait);
+                return;
+            }
+
             DialogueManager.Instance.StartDialogue(npcName, currentEntry.offerDialogue, npcPortrait, mission);
             return;
         }
-
-        // 2. Mission is completed and waiting to be claimed in the Misi panel
-        if (mission.isCompleted && !mission.isClaimed)
-        {
-            DialogueManager.Instance.StartDialogue(npcName, readyToClaimDialogue, npcPortrait);
-            return;
-        }
-
         // 3. Mission has DeliverToNPC objectives (can deliver multiple resources at once)
         if (mission.HasDeliveryObjective() && !mission.isCompleted)
         {

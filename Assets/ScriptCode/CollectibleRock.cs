@@ -28,7 +28,10 @@ public class CollectibleRock : MonoBehaviour, Interact
             Debug.LogWarning("CollectibleRock is missing its RockData ScriptableObject!", this);
             return;
         }
-
+        if (PlayerAnimator.Instance != null)
+        {
+            PlayerAnimator.Instance.TriggerPickup(transform.position);
+        }
         // 1. Calculate random yield
         int collectedAmount = Random.Range(rockData.minRockAmount, rockData.maxRockAmount + 1);
 

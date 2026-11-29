@@ -16,11 +16,14 @@ public class QuestUIManager : MonoBehaviour
         if (questPanel != null) questPanel.SetActive(false);
     }
 
-    public void ShowPanel()
+public void ShowPanel()
     {
         questPanel.SetActive(true);
-        // Freeze the game
-        Time.timeScale = 0f; 
+        if (QuestManager.Instance != null)
+        {
+            QuestManager.Instance.OnMissionPanelOpened();
+        }
+        Time.timeScale = 0f;
     }
 
     public void HidePanel()

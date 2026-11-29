@@ -126,9 +126,9 @@ public class QuestManager : MonoBehaviour
     public GameObject missionPanelObject;
 
     [Header("Left Sidebar Dropdowns")]
-    public RectTransform sidebarContentRect;
-    public Transform mainQuestListContainer;
-    public Transform sideQuestListContainer;
+    public RectTransform sidebarContentRect;   // Parent container holding MisiUtama and MisiSampingan
+    public Transform mainQuestListContainer;   // Child "List" inside MisiUtama
+    public Transform sideQuestListContainer;   // Child "List" inside MisiSampingan
     public GameObject questButtonPrefab;
 
     [Header("Dropdown Animation")]
@@ -152,6 +152,8 @@ public class QuestManager : MonoBehaviour
 
     private RectTransform mainListRect;
     private RectTransform sideListRect;
+    private RectTransform mainParentRect;
+    private RectTransform sideParentRect;
     private LayoutElement mainListLayout;
     private LayoutElement sideListLayout;
     private Color defaultStatusColor = Color.white;
@@ -169,6 +171,7 @@ public class QuestManager : MonoBehaviour
         if (mainQuestListContainer != null)
         {
             mainListRect = mainQuestListContainer.GetComponent<RectTransform>();
+            mainParentRect = mainQuestListContainer.parent as RectTransform;
             mainListLayout = mainQuestListContainer.GetComponent<LayoutElement>();
             if (mainListLayout == null) mainListLayout = mainQuestListContainer.gameObject.AddComponent<LayoutElement>();
         }
@@ -176,6 +179,7 @@ public class QuestManager : MonoBehaviour
         if (sideQuestListContainer != null)
         {
             sideListRect = sideQuestListContainer.GetComponent<RectTransform>();
+            sideParentRect = sideQuestListContainer.parent as RectTransform;
             sideListLayout = sideQuestListContainer.GetComponent<LayoutElement>();
             if (sideListLayout == null) sideListLayout = sideQuestListContainer.gameObject.AddComponent<LayoutElement>();
         }
@@ -241,6 +245,12 @@ public class QuestManager : MonoBehaviour
 
         if (mainListRect != null && mainListLayout != null)
         {
+            if (isMainDropdownOpen && !mainListRect.gameObject.activeSelf)
+            {
+                mainListRect.gameObject.SetActive(true);
+                needsLayoutRebuild = true;
+            }
+
             float targetMain = isMainDropdownOpen ? GetUnconstrainedHeight(mainListRect, mainListLayout) : 0f;
             if (Mathf.Abs(mainCurrentHeight - targetMain) > 0.1f)
             {
@@ -250,10 +260,22 @@ public class QuestManager : MonoBehaviour
                 mainListLayout.preferredHeight = mainCurrentHeight;
                 needsLayoutRebuild = true;
             }
+
+            if (!isMainDropdownOpen && mainCurrentHeight <= 0.01f && mainListRect.gameObject.activeSelf)
+            {
+                mainListRect.gameObject.SetActive(false);
+                needsLayoutRebuild = true;
+            }
         }
 
         if (sideListRect != null && sideListLayout != null)
         {
+            if (isSideDropdownOpen && !sideListRect.gameObject.activeSelf)
+            {
+                sideListRect.gameObject.SetActive(true);
+                needsLayoutRebuild = true;
+            }
+
             float targetSide = isSideDropdownOpen ? GetUnconstrainedHeight(sideListRect, sideListLayout) : 0f;
             if (Mathf.Abs(sideCurrentHeight - targetSide) > 0.1f)
             {
@@ -261,6 +283,12 @@ public class QuestManager : MonoBehaviour
                 if (Mathf.Abs(sideCurrentHeight - targetSide) <= 0.5f) sideCurrentHeight = targetSide;
 
                 sideListLayout.preferredHeight = sideCurrentHeight;
+                needsLayoutRebuild = true;
+            }
+
+            if (!isSideDropdownOpen && sideCurrentHeight <= 0.01f && sideListRect.gameObject.activeSelf)
+            {
+                sideListRect.gameObject.SetActive(false);
                 needsLayoutRebuild = true;
             }
         }
@@ -271,7 +299,38 @@ public class QuestManager : MonoBehaviour
         }
     }
 
-    // --- PREREQUISITE CHECK ---
+
+    // --- MAIN MISSION LOCK & PREREQUISITE CHECKS ---
+    public bool HasActiveMainQuest(out Quest activeMain)
+    {
+        foreach (Quest q in quests)
+        {
+            if (q != null && q.category == QuestCategory.MisiUtama && !q.isClaimed && !q.isFailed)
+            {
+                activeMain = q;
+                return true;
+            }
+        }
+
+        activeMain = null;
+        return false;
+    }
+
+    public bool CanAcceptQuest(Quest quest)
+    {
+        if (quest == null) return false;
+        if (!IsPrerequisiteMet(quest)) return false;
+        if (quests.Contains(quest) && !quest.isFailed) return false;
+
+        // Block accepting another Misi Utama while one is currently active/unclaimed
+        if (quest.category == QuestCategory.MisiUtama && HasActiveMainQuest(out Quest activeMain) && activeMain != quest)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
     public bool IsPrerequisiteMet(Quest quest)
     {
         if (quest == null || string.IsNullOrWhiteSpace(quest.prerequisiteQuestTitle))
@@ -317,6 +376,21 @@ public class QuestManager : MonoBehaviour
             q.isViewed = true;
         }
 
+        RefreshQuestLists();
+
+        if (mainListRect != null && mainListLayout != null)
+        {
+            mainCurrentHeight = isMainDropdownOpen ? GetUnconstrainedHeight(mainListRect, mainListLayout) : 0f;
+            mainListLayout.preferredHeight = mainCurrentHeight;
+        }
+
+        if (sideListRect != null && sideListLayout != null)
+        {
+            sideCurrentHeight = isSideDropdownOpen ? GetUnconstrainedHeight(sideListRect, sideListLayout) : 0f;
+            sideListLayout.preferredHeight = sideCurrentHeight;
+        }
+
+        RebuildSidebarLayout();
         UpdateNotificationBadge();
         UpdateDetailUI();
     }
@@ -329,11 +403,8 @@ public class QuestManager : MonoBehaviour
 
     public void AcceptQuest(Quest newQuest)
     {
-        if (newQuest == null) return;
-        if (!IsPrerequisiteMet(newQuest)) return;
-        if (quests.Contains(newQuest) && !newQuest.isFailed) return;
+        if (!CanAcceptQuest(newQuest)) return;
 
-        // Reset progress on all objectives inside this mission
         if (newQuest.objectives != null)
         {
             foreach (QuestObjective obj in newQuest.objectives)
@@ -352,6 +423,10 @@ public class QuestManager : MonoBehaviour
         {
             quests.Add(newQuest);
         }
+
+        // Automatically open the matching category dropdown when a new mission is accepted
+        if (newQuest.category == QuestCategory.MisiUtama) isMainDropdownOpen = true;
+        else isSideDropdownOpen = true;
 
         RefreshQuestLists();
         SelectQuest(newQuest, markAsViewed: false);
@@ -384,10 +459,15 @@ public class QuestManager : MonoBehaviour
 
     private void RebuildSidebarLayout()
     {
+        // Rebuild parent MisiUtama / MisiSampingan containers first so they wrap their child Lists
+        if (mainParentRect != null && mainParentRect != sidebarContentRect)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(mainParentRect);
+
+        if (sideParentRect != null && sideParentRect != sidebarContentRect)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(sideParentRect);
+
         if (sidebarContentRect != null)
-        {
             LayoutRebuilder.ForceRebuildLayoutImmediate(sidebarContentRect);
-        }
     }
 
     // --- POPULATE BUTTON LISTS ---
@@ -447,7 +527,6 @@ public class QuestManager : MonoBehaviour
         if (questTitleText != null) questTitleText.text = selectedQuest.questTitle;
         if (questDescriptionText != null) questDescriptionText.text = selectedQuest.description;
 
-        // Format progress for either a single objective or multiple simultaneous objectives
         if (questProgressText != null)
         {
             if (selectedQuest.objectives == null || selectedQuest.objectives.Count == 0)
@@ -596,28 +675,13 @@ public class QuestManager : MonoBehaviour
         {
             QuestNPC npcToDespawn = quest.ownerNPC;
 
-            GameObject panelToClose = missionPanelObject;
-            if (panelToClose == null && actionButton != null)
+            if (QuestUIManager.Instance != null && QuestUIManager.Instance.questPanel != null && QuestUIManager.Instance.questPanel.activeSelf)
             {
-                Canvas rootCanvas = actionButton.GetComponentInParent<Canvas>();
-                if (rootCanvas != null)
-                {
-                    rootCanvas = rootCanvas.rootCanvas;
-                    Transform current = actionButton.transform;
-                    while (current.parent != null && current.parent != rootCanvas.transform)
-                    {
-                        current = current.parent;
-                    }
-                    if (current.parent == rootCanvas.transform)
-                    {
-                        panelToClose = current.gameObject;
-                    }
-                }
+                QuestUIManager.Instance.HidePanel();
             }
-
-            if (panelToClose != null && panelToClose.activeSelf)
+            else if (missionPanelObject != null && missionPanelObject.activeSelf)
             {
-                panelToClose.SetActive(false);
+                missionPanelObject.SetActive(false);
                 Time.timeScale = 1f;
             }
 
@@ -647,7 +711,6 @@ public class QuestManager : MonoBehaviour
         if (quest == null || quest.isFailed || !IsPrerequisiteMet(quest) || !CanDeliverAllObjectives(quest))
             return false;
 
-        // Deduct all DeliverToNPC resources together
         foreach (QuestObjective obj in quest.objectives)
         {
             if (obj.objectiveType == QuestType.DeliverToNPC)

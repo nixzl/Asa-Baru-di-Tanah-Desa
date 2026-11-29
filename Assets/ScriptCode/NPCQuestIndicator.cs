@@ -97,6 +97,14 @@ public class NPCQuestIndicator : MonoBehaviour
             return;
         }
 
+        if (mission.category == QuestCategory.MisiUtama &&
+            !QuestManager.Instance.HasQuest(mission) &&
+            QuestManager.Instance.HasActiveMainQuest(out _))
+        {
+            SetState(IndicatorState.Hidden);
+            return;
+        }
+
         // Case 1: Not yet accepted OR previously failed -> Show gold "!"
         if (!QuestManager.Instance.HasQuest(mission) || mission.isFailed)
         {

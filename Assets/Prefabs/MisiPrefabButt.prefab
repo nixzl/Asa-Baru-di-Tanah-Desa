@@ -149,12 +149,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::QuestListButton
   button: {fileID: 2099066718535263477}
-  backgroundImage: {fileID: 0}
+  backgroundImage: {fileID: 6754134829820410955}
   titleText: {fileID: 6331384453539674749}
-  activeBgColor: {r: 1, g: 1, b: 1, a: 1}
+  activeBgColor: {r: 0.9803922, g: 0.854902, b: 0.63529414, a: 1}
   completedBgColor: {r: 0.65, g: 0.65, b: 0.65, a: 0.85}
+  failedBgColor: {r: 0.85, g: 0.55, b: 0.55, a: 0.85}
   activeTextColor: {r: 0.2, g: 0.15, b: 0.1, a: 1}
   completedTextColor: {r: 0.35, g: 0.35, b: 0.35, a: 1}
+  failedTextColor: {r: 0.6, g: 0.1, b: 0.1, a: 1}
 --- !u!114 &1264864008969768718
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -168,12 +170,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
   m_Padding:
-    m_Left: 0
-    m_Right: 0
+    m_Left: 12
+    m_Right: 12
     m_Top: 0
-    m_Bottom: 0
+    m_Bottom: 8
   m_ChildAlignment: 4
-  m_Spacing: 0
+  m_Spacing: 8
   m_ChildForceExpandWidth: 0
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 1
