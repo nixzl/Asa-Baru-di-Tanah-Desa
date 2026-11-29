@@ -3,6 +3,7 @@ using UnityEngine;
 public class ResourceGenerator : MonoBehaviour, Interact
 {
     [Header("Production Settings")]
+    public string buildingName = "";
     public ResourceCategory resourceType = ResourceCategory.Wheat;
     public int minWorkersRequired = 1;
     public int baseYieldPerMinute = 5;
@@ -15,6 +16,14 @@ public class ResourceGenerator : MonoBehaviour, Interact
     [HideInInspector] public int assignedWorkers = 0;
     [HideInInspector] public float remainingSeconds = 0f;
     [HideInInspector] public float totalWorkSeconds = 0f;
+
+    public string GetBuildingName()
+    {
+        if (!string.IsNullOrWhiteSpace(buildingName))
+            return buildingName.Trim();
+
+        return gameObject.name.Replace("(Clone)", "").Trim();
+    }
 
     // Triggered when the player clicks the building and walks into interaction range
     public void Interact()
@@ -63,6 +72,9 @@ public class ResourceGenerator : MonoBehaviour, Interact
 
         if (BuildingUIManager.Instance != null)
             BuildingUIManager.Instance.RegisterActiveBuilding(this);
+
+        if (QuestManager.Instance != null)
+            QuestManager.Instance.OnWorkerAssigned(GetBuildingName(), actualAssigned);
     }
 
     // Adjust worker count while production is already running

@@ -4,7 +4,7 @@ using UnityEngine.UI;
 using TMPro;
 
 public enum QuestCategory { MisiUtama, MisiSampingan }
-public enum QuestType { CollectResource, BuildBuilding, DeliverToNPC }
+public enum QuestType { CollectResource, BuildBuilding, DeliverToNPC, AssignWorker }
 
 [System.Serializable]
 public class QuestObjective
@@ -44,11 +44,13 @@ public class QuestObjective
         switch (objectiveType)
         {
             case QuestType.CollectResource:
-                return $"• Gather {targetResource}: {display}/{targetAmount}";
+                return $"Gather {targetResource}: {display}/{targetAmount}";
             case QuestType.BuildBuilding:
-                return $"• Build {targetBuildingName}: {display}/{targetAmount}";
+                return $"Build {targetBuildingName}: {display}/{targetAmount}";
             case QuestType.DeliverToNPC:
-                return $"• Deliver {targetResource}: {display}/{targetAmount}";
+                return $"Deliver {targetResource}: {display}/{targetAmount}";
+            case QuestType.AssignWorker:
+                return $"Tugaskan Pekerja ({targetBuildingName}): {display}/{targetAmount}";
             default:
                 return $"• Progress: {display}/{targetAmount}";
         }
@@ -126,9 +128,9 @@ public class QuestManager : MonoBehaviour
     public GameObject missionPanelObject;
 
     [Header("Left Sidebar Dropdowns")]
-    public RectTransform sidebarContentRect;   // Parent container holding MisiUtama and MisiSampingan
-    public Transform mainQuestListContainer;   // Child "List" inside MisiUtama
-    public Transform sideQuestListContainer;   // Child "List" inside MisiSampingan
+    public RectTransform sidebarContentRect;
+    public Transform mainQuestListContainer;
+    public Transform sideQuestListContainer;
     public GameObject questButtonPrefab;
 
     [Header("Dropdown Animation")]
@@ -299,13 +301,20 @@ public class QuestManager : MonoBehaviour
         }
     }
 
-
     // --- MAIN MISSION LOCK & PREREQUISITE CHECKS ---
-    public bool HasActiveMainQuest(out Quest activeMain)
+    public bool HasActiveMainQuest(out Quest activeMain, Quest questToIgnore = null)
     {
         foreach (Quest q in quests)
         {
-            if (q != null && q.category == QuestCategory.MisiUtama && !q.isClaimed && !q.isFailed)
+            if (q == null || q == questToIgnore) continue;
+
+            if (questToIgnore != null &&
+                string.Equals(q.questTitle.Trim(), questToIgnore.questTitle.Trim(), System.StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (q.category == QuestCategory.MisiUtama && !q.isClaimed && !q.isFailed)
             {
                 activeMain = q;
                 return true;
@@ -322,8 +331,7 @@ public class QuestManager : MonoBehaviour
         if (!IsPrerequisiteMet(quest)) return false;
         if (quests.Contains(quest) && !quest.isFailed) return false;
 
-        // Block accepting another Misi Utama while one is currently active/unclaimed
-        if (quest.category == QuestCategory.MisiUtama && HasActiveMainQuest(out Quest activeMain) && activeMain != quest)
+        if (quest.category == QuestCategory.MisiUtama && HasActiveMainQuest(out _, quest))
         {
             return false;
         }
@@ -337,16 +345,60 @@ public class QuestManager : MonoBehaviour
             return true;
 
         string targetTitle = quest.prerequisiteQuestTitle.Trim();
+        bool foundMatchingTitle = false;
 
         foreach (Quest q in quests)
         {
+            if (q == null) continue;
+
             if (string.Equals(q.questTitle.Trim(), targetTitle, System.StringComparison.OrdinalIgnoreCase))
             {
-                return q.isCompleted || q.isClaimed;
+                foundMatchingTitle = true;
+                if (q.isCompleted || q.isClaimed)
+                {
+                    return true;
+                }
             }
         }
 
+        if (!foundMatchingTitle)
+        {
+            Debug.LogWarning($"[QuestManager] Prerequisite '{targetTitle}' for '{quest.questTitle}' was not found in QuestManager.quests. Check for spelling differences.");
+        }
+        else
+        {
+            Debug.LogWarning($"[QuestManager] Prerequisite '{targetTitle}' for '{quest.questTitle}' exists, but isCompleted and isClaimed are both false.");
+        }
+
         return false;
+    }
+
+    // --- RESPAWN DISAPPEARED NPCs WHEN THEIR NEXT QUEST'S PREREQUISITE COMPLETES ---
+    public void CheckNPCRespawns()
+    {
+        QuestNPC[] allNPCs = FindObjectsByType<QuestNPC>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+        foreach (QuestNPC npc in allNPCs)
+        {
+            if (npc == null || npc.gameObject.activeSelf || !npc.respawnWhenNextPrerequisiteMet)
+                continue;
+
+            if (npc.HasReadyNextMission())
+            {
+                QuestNPC npcToSpawn = npc;
+                if (npcToSpawn.respawnWithTransition)
+                {
+                    SceneTransitionManager.Instance.PlayTransition(() =>
+                    {
+                        if (npcToSpawn != null) npcToSpawn.gameObject.SetActive(true);
+                    });
+                }
+                else
+                {
+                    npcToSpawn.gameObject.SetActive(true);
+                }
+            }
+        }
     }
 
     // --- NOTIFICATION BADGE ("!") ---
@@ -376,18 +428,23 @@ public class QuestManager : MonoBehaviour
             q.isViewed = true;
         }
 
+        if (mainListRect != null) mainListRect.gameObject.SetActive(true);
+        if (sideListRect != null) sideListRect.gameObject.SetActive(true);
+
         RefreshQuestLists();
 
         if (mainListRect != null && mainListLayout != null)
         {
             mainCurrentHeight = isMainDropdownOpen ? GetUnconstrainedHeight(mainListRect, mainListLayout) : 0f;
             mainListLayout.preferredHeight = mainCurrentHeight;
+            mainListRect.gameObject.SetActive(isMainDropdownOpen);
         }
 
         if (sideListRect != null && sideListLayout != null)
         {
             sideCurrentHeight = isSideDropdownOpen ? GetUnconstrainedHeight(sideListRect, sideListLayout) : 0f;
             sideListLayout.preferredHeight = sideCurrentHeight;
+            sideListRect.gameObject.SetActive(isSideDropdownOpen);
         }
 
         RebuildSidebarLayout();
@@ -424,7 +481,6 @@ public class QuestManager : MonoBehaviour
             quests.Add(newQuest);
         }
 
-        // Automatically open the matching category dropdown when a new mission is accepted
         if (newQuest.category == QuestCategory.MisiUtama) isMainDropdownOpen = true;
         else isSideDropdownOpen = true;
 
@@ -459,7 +515,6 @@ public class QuestManager : MonoBehaviour
 
     private void RebuildSidebarLayout()
     {
-        // Rebuild parent MisiUtama / MisiSampingan containers first so they wrap their child Lists
         if (mainParentRect != null && mainParentRect != sidebarContentRect)
             LayoutRebuilder.ForceRebuildLayoutImmediate(mainParentRect);
 
@@ -671,28 +726,42 @@ public class QuestManager : MonoBehaviour
         UpdateDetailUI();
         UpdateNotificationBadge();
 
-        if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.gameObject.activeInHierarchy)
+if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.gameObject.activeInHierarchy)
         {
-            QuestNPC npcToDespawn = quest.ownerNPC;
+            if (!quest.ownerNPC.HasReadyNextMission())
+            {
+                QuestNPC npcToDespawn = quest.ownerNPC;
 
-            if (QuestUIManager.Instance != null && QuestUIManager.Instance.questPanel != null && QuestUIManager.Instance.questPanel.activeSelf)
-            {
-                QuestUIManager.Instance.HidePanel();
-            }
-            else if (missionPanelObject != null && missionPanelObject.activeSelf)
-            {
-                missionPanelObject.SetActive(false);
+                if (QuestUIManager.Instance != null && QuestUIManager.Instance.questPanel != null && QuestUIManager.Instance.questPanel.activeSelf)
+                {
+                    QuestUIManager.Instance.HidePanel();
+                }
+
+                if (missionPanelObject != null && missionPanelObject.activeSelf)
+                {
+                    missionPanelObject.SetActive(false);
+                }
+
                 Time.timeScale = 1f;
-            }
 
-            SceneTransitionManager.Instance.PlayTransition(() =>
-            {
-                if (npcToDespawn != null)
+                if (SceneTransitionManager.Instance != null)
+                {
+                    SceneTransitionManager.Instance.PlayTransition(() =>
+                    {
+                        if (npcToDespawn != null)
+                        {
+                            npcToDespawn.gameObject.SetActive(false);
+                        }
+                    });
+                }
+                else
                 {
                     npcToDespawn.gameObject.SetActive(false);
                 }
-            });
+            }
         }
+
+        CheckNPCRespawns();
     }
 
     public bool CanDeliverAllObjectives(Quest quest)
@@ -723,6 +792,7 @@ public class QuestManager : MonoBehaviour
         if (quest.AreAllObjectivesComplete())
         {
             quest.isCompleted = true;
+            CheckNPCRespawns();
         }
 
         RefreshQuestLists();
@@ -754,6 +824,7 @@ public class QuestManager : MonoBehaviour
             if (changed && q.AreAllObjectivesComplete())
             {
                 q.isCompleted = true;
+                CheckNPCRespawns();
             }
         }
 
@@ -787,6 +858,44 @@ public class QuestManager : MonoBehaviour
             if (changed && q.AreAllObjectivesComplete())
             {
                 q.isCompleted = true;
+                CheckNPCRespawns();
+            }
+        }
+
+        if (changed)
+        {
+            RefreshQuestLists();
+            UpdateDetailUI();
+            UpdateNotificationBadge();
+        }
+    }
+
+    public void OnWorkerAssigned(string buildingName, int workerCount = 1)
+    {
+        if (string.IsNullOrWhiteSpace(buildingName) || workerCount <= 0) return;
+
+        bool changed = false;
+        string cleanName = buildingName.Trim();
+
+        foreach (Quest q in quests)
+        {
+            if (q.isCompleted || q.isFailed || !IsPrerequisiteMet(q) || q.objectives == null) continue;
+
+            foreach (QuestObjective obj in q.objectives)
+            {
+                if (obj.objectiveType == QuestType.AssignWorker &&
+                    string.Equals(obj.targetBuildingName.Trim(), cleanName, System.StringComparison.OrdinalIgnoreCase) &&
+                    obj.currentAmount < obj.targetAmount)
+                {
+                    obj.currentAmount = Mathf.Min(obj.currentAmount + workerCount, obj.targetAmount);
+                    changed = true;
+                }
+            }
+
+            if (changed && q.AreAllObjectivesComplete())
+            {
+                q.isCompleted = true;
+                CheckNPCRespawns();
             }
         }
 

@@ -164,6 +164,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9785fac5c1bcebb4fb839b7df0316379, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourceGenerator
+  buildingName: Ladang
   resourceType: 2
   minWorkersRequired: 1
   baseYieldPerMinute: 5

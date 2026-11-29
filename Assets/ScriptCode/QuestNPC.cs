@@ -5,6 +5,8 @@ using UnityEngine;
 public class NPCMission
 {
     public Quest mission;
+    [Tooltip("If checked, this NPC will fade out and disappear after this specific mission is claimed.")]
+    public bool despawnAfterThisMission = false;
 
     [Header("Dialogue for This Mission")]
     [TextArea(2, 4)]
@@ -39,6 +41,11 @@ public class QuestNPC : MonoBehaviour, Interact
     public List<NPCMission> missions = new List<NPCMission>();
     public bool disappearWithTransitionAfterAllMissions = true;
 
+    [Header("Respawn Settings")]
+    [Tooltip("If this NPC disappeared, spawn them back automatically when the prerequisite quest for their next mission is completed.")]
+    public bool respawnWhenNextPrerequisiteMet = true;
+    public bool respawnWithTransition = false;
+
     [Header("Shared NPC Dialogue")]
     [TextArea(2, 4)]
     public string[] lockedPrerequisiteDialogue = new string[]
@@ -71,7 +78,6 @@ public class QuestNPC : MonoBehaviour, Interact
     public GameObject floatingTextPrefab;
     public Vector3 textOffset = new Vector3(0f, 2.2f, 0f);
 
-    // Exposes the currently active/next available mission for NPCQuestIndicator
     public Quest ActiveMission
     {
         get
@@ -94,9 +100,9 @@ public class QuestNPC : MonoBehaviour, Interact
 
             q.ownerNPC = this;
 
-            // Only despawn the NPC after their FINAL mission is claimed
             bool isFinalMission = (i == missions.Count - 1);
-            if (disappearWithTransitionAfterAllMissions && isFinalMission && q.category == QuestCategory.MisiSampingan)
+            if (missions[i].despawnAfterThisMission ||
+                (disappearWithTransitionAfterAllMissions && isFinalMission && q.category == QuestCategory.MisiSampingan))
             {
                 q.despawnNPCWithTransition = true;
             }
@@ -115,6 +121,19 @@ public class QuestNPC : MonoBehaviour, Interact
             }
         }
         return null;
+    }
+
+    public Quest GetNextUnclaimedMission()
+    {
+        NPCMission entry = GetCurrentMissionEntry();
+        return entry != null ? entry.mission : null;
+    }
+
+    public bool HasReadyNextMission()
+    {
+        Quest next = GetNextUnclaimedMission();
+        if (next == null || next.isFailed || QuestManager.Instance == null) return false;
+        return QuestManager.Instance.IsPrerequisiteMet(next);
     }
 
     public void Interact()
@@ -144,11 +163,10 @@ public class QuestNPC : MonoBehaviour, Interact
             return;
         }
 
-       // 1. Not accepted yet OR previously failed
+        // 1. Not accepted yet OR previously failed -> Offer/Retry via dialogue
         if (!QuestManager.Instance.HasQuest(mission) || mission.isFailed)
         {
-            // Block offering a new Main Mission if another Main Mission is currently active
-            if (mission.category == QuestCategory.MisiUtama && QuestManager.Instance.HasActiveMainQuest(out _))
+            if (mission.category == QuestCategory.MisiUtama && QuestManager.Instance.HasActiveMainQuest(out _, mission))
             {
                 DialogueManager.Instance.StartDialogue(npcName, busyMainMissionDialogue, npcPortrait);
                 return;
@@ -157,7 +175,15 @@ public class QuestNPC : MonoBehaviour, Interact
             DialogueManager.Instance.StartDialogue(npcName, currentEntry.offerDialogue, npcPortrait, mission);
             return;
         }
-        // 3. Mission has DeliverToNPC objectives (can deliver multiple resources at once)
+
+        // 2. Mission is completed and waiting to be claimed in the Misi panel
+        if (mission.isCompleted && !mission.isClaimed)
+        {
+            DialogueManager.Instance.StartDialogue(npcName, readyToClaimDialogue, npcPortrait);
+            return;
+        }
+
+        // 3. Mission has DeliverToNPC objectives
         if (mission.HasDeliveryObjective() && !mission.isCompleted)
         {
             if (QuestManager.Instance.CanDeliverAllObjectives(mission))

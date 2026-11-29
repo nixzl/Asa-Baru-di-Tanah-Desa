@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Pabrik Kayu
   m_EditorClassIdentifier: Assembly-CSharp::BuildingData
   workersProvided: 0
-  requiredTotalPopulation: 5
+  requiredTotalPopulation: 0
   requiredTotalReputation: 2
   buildingName: Pabrik Kayu
   description: Pabrik Kayu Untuk mengolah kayu
