@@ -9702,7 +9702,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 122467730}
+      - m_Target: {fileID: 321753042}
         m_TargetAssemblyTypeName: InventoryUIManager, Assembly-CSharp
         m_MethodName: CloseWarehouse
         m_Mode: 1
