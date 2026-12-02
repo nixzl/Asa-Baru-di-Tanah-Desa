@@ -119,6 +119,11 @@ public class QuestManager : MonoBehaviour
 {
     public static QuestManager Instance;
 
+    [Header("HUD Active Quest Tracker")]
+    public GameObject hudTrackerPanel;
+    public TextMeshProUGUI hudTrackerTitleText;
+    public TextMeshProUGUI hudTrackerObjectivesText;
+
     [Header("All Quests")]
     public List<Quest> quests = new List<Quest>();
     private Quest selectedQuest;
@@ -200,6 +205,7 @@ public class QuestManager : MonoBehaviour
 
         if (quests.Count > 0) SelectQuest(quests[0]);
         UpdateNotificationBadge();
+        UpdateHUDTracker();
     }
 
     void Update()
@@ -238,6 +244,7 @@ public class QuestManager : MonoBehaviour
         else if (selectedQuest != null && selectedQuest.hasTimeLimit && !selectedQuest.isCompleted && !selectedQuest.isFailed)
         {
             UpdateDetailUI();
+            UpdateHUDTracker();
         }
     }
 
@@ -421,6 +428,66 @@ public class QuestManager : MonoBehaviour
         missionNotificationBadge.SetActive(hasAlert);
     }
 
+    public void UpdateHUDTracker()
+    {
+        if (hudTrackerPanel == null) return;
+
+        // Track the currently selected active quest, or fall back to the first active main/side quest
+        Quest tracked = null;
+        if (selectedQuest != null && !selectedQuest.isClaimed && !selectedQuest.isFailed && IsPrerequisiteMet(selectedQuest))
+        {
+            tracked = selectedQuest;
+        }
+        else
+        {
+            foreach (Quest q in quests)
+            {
+                if (q != null && !q.isClaimed && !q.isFailed && IsPrerequisiteMet(q))
+                {
+                    tracked = q;
+                    if (q.category == QuestCategory.MisiUtama) break;
+                }
+            }
+        }
+
+        if (tracked == null)
+        {
+            hudTrackerPanel.SetActive(false);
+            return;
+        }
+
+        hudTrackerPanel.SetActive(true);
+
+        if (hudTrackerTitleText != null)
+        {
+            string statusSuffix = tracked.isCompleted ? " (Siap Diklaim)" : "";
+            hudTrackerTitleText.text = tracked.questTitle + statusSuffix;
+        }
+
+        if (hudTrackerObjectivesText != null)
+        {
+            if (tracked.objectives == null || tracked.objectives.Count == 0)
+            {
+                hudTrackerObjectivesText.text = "";
+            }
+            else
+            {
+                List<string> lines = new List<string>();
+                foreach (QuestObjective obj in tracked.objectives)
+                {
+                    lines.Add("• " + obj.GetProgressLine(tracked.isCompleted));
+                }
+
+                if (tracked.hasTimeLimit && !tracked.isCompleted)
+                {
+                    lines.Add($"• Waktu: {FormatTime(tracked.remainingTime)}");
+                }
+
+                hudTrackerObjectivesText.text = string.Join("\n", lines);
+            }
+        }
+    }
+
     public void OnMissionPanelOpened()
     {
         foreach (Quest q in quests)
@@ -487,6 +554,7 @@ public class QuestManager : MonoBehaviour
         RefreshQuestLists();
         SelectQuest(newQuest, markAsViewed: false);
         UpdateNotificationBadge();
+        UpdateHUDTracker();
     }
 
     // --- DROPDOWN TOGGLES ---
@@ -570,6 +638,7 @@ public class QuestManager : MonoBehaviour
             UpdateNotificationBadge();
         }
         UpdateDetailUI();
+        UpdateHUDTracker();
     }
 
     public void UpdateDetailUI()
@@ -725,6 +794,7 @@ public class QuestManager : MonoBehaviour
         RefreshQuestLists();
         UpdateDetailUI();
         UpdateNotificationBadge();
+        UpdateHUDTracker();
 
 if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.gameObject.activeInHierarchy)
         {
@@ -798,6 +868,7 @@ if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.g
         RefreshQuestLists();
         UpdateDetailUI();
         UpdateNotificationBadge();
+        UpdateHUDTracker();
         return true;
     }
 
@@ -833,6 +904,7 @@ if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.g
             RefreshQuestLists();
             UpdateDetailUI();
             UpdateNotificationBadge();
+            UpdateHUDTracker();
         }
     }
 
@@ -867,6 +939,7 @@ if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.g
             RefreshQuestLists();
             UpdateDetailUI();
             UpdateNotificationBadge();
+            UpdateHUDTracker();
         }
     }
 
@@ -904,6 +977,7 @@ if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.g
             RefreshQuestLists();
             UpdateDetailUI();
             UpdateNotificationBadge();
+            UpdateHUDTracker();
         }
     }
 }

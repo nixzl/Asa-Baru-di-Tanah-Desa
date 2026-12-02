@@ -1,5 +1,5 @@
 using UnityEngine;
-using TMPro; 
+using TMPro;
 
 // Moved OUTSIDE ResourceManager so QuestManager and other scripts can access it directly
 public enum ResourceCategory { Stone, Wood, Wheat }
@@ -24,6 +24,11 @@ public class ResourceManager : MonoBehaviour
     public TextMeshProUGUI woodAmountText;
     public TextMeshProUGUI popualtionAmountText;
 
+    [Header("Canvas Warning Feedback")]
+    public TextMeshProUGUI warningText;
+    public float warningDisplayDuration = 2f;
+    private float warningTimer = 0f;
+
     void Awake()
     {
         if (Instance == null) Instance = this;
@@ -32,13 +37,36 @@ public class ResourceManager : MonoBehaviour
 
     void Start()
     {
+        if (warningText != null) warningText.gameObject.SetActive(false);
         UpdateUI();
+    }
+
+    void Update()
+    {
+        if (warningTimer > 0f && warningText != null)
+        {
+            warningTimer -= Time.unscaledDeltaTime;
+            if (warningTimer <= 0f)
+            {
+                warningText.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    public void ShowInsufficientResourceWarning(string message = "Bahan tidak cukup")
+    {
+        if (warningText == null) return;
+
+        warningText.text = message;
+        warningText.raycastTarget = false;
+        warningText.gameObject.SetActive(true);
+        warningTimer = warningDisplayDuration;
     }
 
     public void AddWheat(int amount)
     {
         currentWheat = Mathf.Min(currentWheat + amount, maxResourceCapacity);
-        UpdateUI(); // Added so Wheat UI updates immediately
+        UpdateUI();
     }
 
     public bool HasResource(ResourceCategory type, int amount)
@@ -54,14 +82,17 @@ public class ResourceManager : MonoBehaviour
 
     public bool SpendSingleResource(ResourceCategory type, int amount)
     {
-        if (!HasResource(type, amount)) return false;
+        if (!HasResource(type, amount))
+        {
+            ShowInsufficientResourceWarning("Bahan tidak cukup");
+            return false;
+        }
 
-        // Fixed: Actually deducts the delivered resource instead of returning a comparison
         switch (type)
         {
             case ResourceCategory.Stone: currentRock -= amount; break;
             case ResourceCategory.Wood:  currentWood -= amount; break;
-            case ResourceCategory.Wheat: currentWheat -= amount; break;   
+            case ResourceCategory.Wheat: currentWheat -= amount; break;
         }
 
         UpdateUI();
@@ -82,7 +113,7 @@ public class ResourceManager : MonoBehaviour
         if (availableWorkers > 0)
         {
             availableWorkers--;
-            UpdateUI(); // Added so Population UI updates when workers start working
+            UpdateUI();
             return true;
         }
         return false;
@@ -93,7 +124,7 @@ public class ResourceManager : MonoBehaviour
         if (availableWorkers < totalWorkers)
         {
             availableWorkers++;
-            UpdateUI(); // Added so Population UI updates when workers finish
+            UpdateUI();
         }
     }
 
@@ -117,8 +148,8 @@ public class ResourceManager : MonoBehaviour
         {
             return true;
         }
-        
-        Debug.Log("Bahan Tidak Cukup");
+
+        ShowInsufficientResourceWarning("Bahan tidak cukup");
         return false;
     }
 
@@ -133,7 +164,7 @@ public class ResourceManager : MonoBehaviour
     {
         if (rockAmountText != null) rockAmountText.text = currentRock.ToString() + "/" + maxResourceCapacity.ToString();
         if (woodAmountText != null) woodAmountText.text = currentWood.ToString() + "/" + maxResourceCapacity.ToString();
-        if (wheatAmountText != null) wheatAmountText.text = currentWheat.ToString() + "/" + maxResourceCapacity.ToString(); // Fixed: was updating woodAmountText
+        if (wheatAmountText != null) wheatAmountText.text = currentWheat.ToString() + "/" + maxResourceCapacity.ToString();
         if (popualtionAmountText != null) popualtionAmountText.text = availableWorkers.ToString() + "/" + totalWorkers.ToString();
     }
 }
