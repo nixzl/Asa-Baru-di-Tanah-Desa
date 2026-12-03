@@ -96,6 +96,8 @@ public class BuildingPlacer : MonoBehaviour
                         if (QuestManager.Instance != null)
                         {
                             QuestManager.Instance.OnBuildingConstructed(pendingBuilding.buildingName);
+                            if (AudioManager.Instance != null)
+                            AudioManager.Instance.PlayBuildingSFX();
                         }
                         lastPlacementTime = Time.time;
 

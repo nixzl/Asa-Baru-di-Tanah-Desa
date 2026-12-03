@@ -43,6 +43,8 @@ public class ReputationManager : MonoBehaviour
             
             Debug.Log("Level Up! You are now Level " + currentLevel);
         }
+        if (amount > 0f && AudioManager.Instance != null)
+        AudioManager.Instance.PlayReputationUpSFX();
 
         UpdateUI();
     }
