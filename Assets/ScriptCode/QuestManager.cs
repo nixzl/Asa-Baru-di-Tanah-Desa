@@ -44,15 +44,15 @@ public class QuestObjective
         switch (objectiveType)
         {
             case QuestType.CollectResource:
-                return $"Gather {targetResource}: {display}/{targetAmount}";
+                return $"Kumpulkan {targetResource}: {display}/{targetAmount}";
             case QuestType.BuildBuilding:
-                return $"Build {targetBuildingName}: {display}/{targetAmount}";
+                return $"Bangun {targetBuildingName}: {display}/{targetAmount}";
             case QuestType.DeliverToNPC:
-                return $"Deliver {targetResource}: {display}/{targetAmount}";
+                return $"Antarkan {targetResource}: {display}/{targetAmount}";
             case QuestType.AssignWorker:
                 return $"Tugaskan Pekerja ({targetBuildingName}): {display}/{targetAmount}";
             default:
-                return $"• Progress: {display}/{targetAmount}";
+                return $"• Progresi: {display}/{targetAmount}";
         }
     }
 }
@@ -60,7 +60,7 @@ public class QuestObjective
 [System.Serializable]
 public class Quest
 {
-    public string questTitle = "Gather Supplies";
+    public string questTitle = "Kumpulkan Bahan";
     public QuestCategory category = QuestCategory.MisiUtama;
 
     [TextArea] public string description = "Gather Wood, Stone, and Wheat for the village.";
@@ -240,6 +240,7 @@ public class QuestManager : MonoBehaviour
             RefreshQuestLists();
             UpdateDetailUI();
             UpdateNotificationBadge();
+            UpdateHUDTracker();
         }
         else if (selectedQuest != null && selectedQuest.hasTimeLimit && !selectedQuest.isCompleted && !selectedQuest.isFailed)
         {
@@ -393,7 +394,7 @@ public class QuestManager : MonoBehaviour
             if (npc.HasReadyNextMission())
             {
                 QuestNPC npcToSpawn = npc;
-                if (npcToSpawn.respawnWithTransition)
+                if (npcToSpawn.respawnWithTransition && SceneTransitionManager.Instance != null)
                 {
                     SceneTransitionManager.Instance.PlayTransition(() =>
                     {
@@ -432,7 +433,6 @@ public class QuestManager : MonoBehaviour
     {
         if (hudTrackerPanel == null) return;
 
-        // Track the currently selected active quest, or fall back to the first active main/side quest
         Quest tracked = null;
         if (selectedQuest != null && !selectedQuest.isClaimed && !selectedQuest.isFailed && IsPrerequisiteMet(selectedQuest))
         {
@@ -517,6 +517,8 @@ public class QuestManager : MonoBehaviour
         RebuildSidebarLayout();
         UpdateNotificationBadge();
         UpdateDetailUI();
+
+        if (TutorialManager.Instance != null) TutorialManager.Instance.OnMissionPanelOpened();
     }
 
     // --- QUEST ACCEPTANCE ---
@@ -676,11 +678,12 @@ public class QuestManager : MonoBehaviour
 
         if (questRewardText != null)
         {
-            string rewards = $"Hadiah: +{selectedQuest.reputationReward} Rep";
-            if (selectedQuest.rockReward > 0) rewards += $"  +{selectedQuest.rockReward} Batu";
-            if (selectedQuest.woodReward > 0) rewards += $"  +{selectedQuest.woodReward} Kayu";
-            if (selectedQuest.wheatReward > 0) rewards += $"  +{selectedQuest.wheatReward} Gandum";
-            questRewardText.text = rewards;
+            List<string> rewardLines = new List<string> { "Hadiah:" };
+            if (selectedQuest.reputationReward > 0) rewardLines.Add($"+{selectedQuest.reputationReward} Rep");
+            if (selectedQuest.rockReward > 0) rewardLines.Add($"+{selectedQuest.rockReward} Batu");
+            if (selectedQuest.woodReward > 0) rewardLines.Add($"+{selectedQuest.woodReward} Kayu");
+            if (selectedQuest.wheatReward > 0) rewardLines.Add($"+{selectedQuest.wheatReward} Gandum");
+            questRewardText.text = string.Join("\n", rewardLines);
         }
 
         string timerTag = "";
@@ -791,12 +794,13 @@ public class QuestManager : MonoBehaviour
         }
 
         quest.isClaimed = true;
+        if (TutorialManager.Instance != null) TutorialManager.Instance.OnFirstMissionCleared();
         RefreshQuestLists();
         UpdateDetailUI();
         UpdateNotificationBadge();
         UpdateHUDTracker();
 
-if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.gameObject.activeInHierarchy)
+        if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.gameObject.activeInHierarchy)
         {
             if (!quest.ownerNPC.HasReadyNextMission())
             {
@@ -875,12 +879,13 @@ if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.g
     // --- PROGRESS HOOKS FOR GAMEPLAY EVENTS ---
     public void AddResourceCollected(ResourceCategory resource, int amount)
     {
-        bool changed = false;
+        bool anyChanged = false;
 
         foreach (Quest q in quests)
         {
             if (q.isCompleted || q.isFailed || !IsPrerequisiteMet(q) || q.objectives == null) continue;
 
+            bool questChanged = false;
             foreach (QuestObjective obj in q.objectives)
             {
                 if (obj.objectiveType == QuestType.CollectResource &&
@@ -888,18 +893,19 @@ if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.g
                     obj.currentAmount < obj.targetAmount)
                 {
                     obj.currentAmount = Mathf.Min(obj.currentAmount + amount, obj.targetAmount);
-                    changed = true;
+                    questChanged = true;
+                    anyChanged = true;
                 }
             }
 
-            if (changed && q.AreAllObjectivesComplete())
+            if (questChanged && q.AreAllObjectivesComplete())
             {
                 q.isCompleted = true;
                 CheckNPCRespawns();
             }
         }
 
-        if (changed)
+        if (anyChanged)
         {
             RefreshQuestLists();
             UpdateDetailUI();
@@ -910,12 +916,13 @@ if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.g
 
     public void OnBuildingConstructed(string buildingName)
     {
-        bool changed = false;
+        bool anyChanged = false;
 
         foreach (Quest q in quests)
         {
             if (q.isCompleted || q.isFailed || !IsPrerequisiteMet(q) || q.objectives == null) continue;
 
+            bool questChanged = false;
             foreach (QuestObjective obj in q.objectives)
             {
                 if (obj.objectiveType == QuestType.BuildBuilding &&
@@ -923,18 +930,19 @@ if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.g
                     obj.currentAmount < obj.targetAmount)
                 {
                     obj.currentAmount = Mathf.Min(obj.currentAmount + 1, obj.targetAmount);
-                    changed = true;
+                    questChanged = true;
+                    anyChanged = true;
                 }
             }
 
-            if (changed && q.AreAllObjectivesComplete())
+            if (questChanged && q.AreAllObjectivesComplete())
             {
                 q.isCompleted = true;
                 CheckNPCRespawns();
             }
         }
 
-        if (changed)
+        if (anyChanged)
         {
             RefreshQuestLists();
             UpdateDetailUI();
@@ -947,13 +955,14 @@ if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.g
     {
         if (string.IsNullOrWhiteSpace(buildingName) || workerCount <= 0) return;
 
-        bool changed = false;
+        bool anyChanged = false;
         string cleanName = buildingName.Trim();
 
         foreach (Quest q in quests)
         {
             if (q.isCompleted || q.isFailed || !IsPrerequisiteMet(q) || q.objectives == null) continue;
 
+            bool questChanged = false;
             foreach (QuestObjective obj in q.objectives)
             {
                 if (obj.objectiveType == QuestType.AssignWorker &&
@@ -961,18 +970,19 @@ if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.g
                     obj.currentAmount < obj.targetAmount)
                 {
                     obj.currentAmount = Mathf.Min(obj.currentAmount + workerCount, obj.targetAmount);
-                    changed = true;
+                    questChanged = true;
+                    anyChanged = true;
                 }
             }
 
-            if (changed && q.AreAllObjectivesComplete())
+            if (questChanged && q.AreAllObjectivesComplete())
             {
                 q.isCompleted = true;
                 CheckNPCRespawns();
             }
         }
 
-        if (changed)
+        if (anyChanged)
         {
             RefreshQuestLists();
             UpdateDetailUI();

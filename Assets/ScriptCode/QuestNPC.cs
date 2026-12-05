@@ -138,6 +138,7 @@ public class QuestNPC : MonoBehaviour, Interact
 
     public void Interact()
     {
+        if (TutorialManager.Instance != null) TutorialManager.Instance.OnNPCInteracted();
         if (PlayerAnimator.Instance != null)
         {
             PlayerAnimator.Instance.TriggerInteract(transform.position);

@@ -10,6 +10,7 @@ public class InventoryUIManager : MonoBehaviour
     public GameObject missionPanel;
     public GameObject workerPanel;
     public GameObject buildMenuPanel;
+    public GameObject dialoguePanel;
 
     [Header("Pause & Settings Panels")]
     public GameObject pausePanel;
@@ -20,6 +21,7 @@ public class InventoryUIManager : MonoBehaviour
         (missionPanel != null && missionPanel.activeSelf) ||
         (workerPanel != null && workerPanel.activeSelf) ||
         (buildMenuPanel != null && buildMenuPanel.activeSelf) ||
+        (dialoguePanel != null && dialoguePanel.activeSelf) ||
         (pausePanel != null && pausePanel.activeSelf) ||
         (settingsPanel != null && settingsPanel.activeSelf);
 
@@ -45,25 +47,37 @@ public class InventoryUIManager : MonoBehaviour
 
     private void HandleEscapeKey()
     {
+        // Do not open pause on top of active NPC dialogue
+        if (dialoguePanel != null && dialoguePanel.activeSelf)
+        {
+            Debug.Log("[InventoryUIManager] Esc ignored because DialoguePanelUI is active.");
+            return;
+        }
+
         // 1. Close any open sub-panel or gameplay panel first
         if (settingsPanel != null && settingsPanel.activeSelf)
         {
+            Debug.Log("[InventoryUIManager] Esc closed SettingsPanel.");
             CloseSettingsPanel();
         }
         else if (warehousePanel != null && warehousePanel.activeSelf)
         {
+            Debug.Log("[InventoryUIManager] Esc closed WarehousePanel.");
             CloseWarehouse();
         }
         else if (missionPanel != null && missionPanel.activeSelf)
         {
+            Debug.Log("[InventoryUIManager] Esc closed MissionPanel.");
             CloseMissions();
         }
         else if (workerPanel != null && workerPanel.activeSelf)
         {
+            Debug.Log("[InventoryUIManager] Esc closed WorkerPanel.");
             CloseWorkerPanel();
         }
         else if (buildMenuPanel != null && buildMenuPanel.activeSelf)
         {
+            Debug.Log("[InventoryUIManager] Esc closed BuildMenuPanel.");
             CloseBuildMenu();
         }
         // 2. Otherwise toggle the Pause Panel
@@ -91,16 +105,24 @@ public class InventoryUIManager : MonoBehaviour
     }
 
     // --- Missions ---
+// --- Missions ---
     public void OpenMissions()
     {
         if (missionPanel != null) missionPanel.SetActive(true);
         Time.timeScale = 0f;
+
+        if (QuestManager.Instance != null)
+            QuestManager.Instance.OnMissionPanelOpened();
+
+        if (TutorialManager.Instance != null)
+            TutorialManager.Instance.OnMissionPanelOpened();
     }
 
     public void CloseMissions()
     {
         if (missionPanel != null) missionPanel.SetActive(false);
         Time.timeScale = 1f;
+        if (TutorialManager.Instance != null) TutorialManager.Instance.OnMissionPanelClosed();
     }
 
     // --- Worker & Build Menu ---
