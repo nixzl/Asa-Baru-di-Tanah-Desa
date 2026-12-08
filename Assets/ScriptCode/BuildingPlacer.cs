@@ -63,7 +63,6 @@ public class BuildingPlacer : MonoBehaviour
         if (pendingBuilding != null && previewBuilding != null)
         {
             if (Input.GetKeyDown(KeyCode.R)) currentRotation += 90f;
-            currentRotation += Input.mouseScrollDelta.y * 15f;
 
             if (Input.GetMouseButtonDown(1))
             {

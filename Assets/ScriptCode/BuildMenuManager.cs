@@ -43,6 +43,7 @@ public class BuildMenuManager : MonoBehaviour
         buildMenuPanel.SetActive(false);
         isMenuOpen = false;
         PopulateMenu();
+        SyncBuildCameraState();
     }
 
     void Update()
@@ -61,43 +62,46 @@ public class BuildMenuManager : MonoBehaviour
         {
             Vector2 targetMenuPos = isMenuOpen ? menuOpenPos : menuClosedPos;
             buildMenuRect.anchoredPosition = Vector2.Lerp(buildMenuRect.anchoredPosition, targetMenuPos, Time.deltaTime * animationDuration);
-            if (!isMenuOpen && Vector2.Distance(buildMenuRect.anchoredPosition, menuClosedPos) <5f)
+            if (!isMenuOpen && Vector2.Distance(buildMenuRect.anchoredPosition, menuClosedPos) < 5f)
             {
                 buildMenuPanel.SetActive(false);
             }
         }
+
+        // Automatically exit drone view once building placement finishes or is canceled
+        SyncBuildCameraState();
     }
 
-   public void ShowBuildingInfo(BuildingData data)
+    public void ShowBuildingInfo(BuildingData data)
     {
         if (buildingInfoPanel == null || data == null) return;
 
         buildingInfoPanel.SetActive(true);
 
         if (infoTitleText != null)
-        infoTitleText.text = data.buildingName;
+            infoTitleText.text = data.buildingName;
 
         if (infoDescriptionText != null)
-        infoDescriptionText.text = string.IsNullOrWhiteSpace(data.description)
-            ? "No description available."
-            : data.description;
+            infoDescriptionText.text = string.IsNullOrWhiteSpace(data.description)
+                ? "No description available."
+                : data.description;
 
         if (infoRequirementText != null)
-         {
+        {
             int currentPop = ResourceManager.Instance != null ? ResourceManager.Instance.totalWorkers : 0;
             int currentRep = ReputationManager.Instance != null ? ReputationManager.Instance.currentLevel : 1;
 
             bool popMet = currentPop >= data.requiredTotalPopulation;
             bool repMet = currentRep >= data.requiredTotalReputation;
 
-        if (popMet && repMet)
+            if (popMet && repMet)
             {
                 infoRequirementText.text = data.workersProvided > 0
                     ? $"+{data.workersProvided} Pekerja"
                     : "";
                 infoRequirementText.color = new Color(0.2f, 0.75f, 0.25f, 1f);
             }
-        else
+            else
             {
                 // Clearly list what is still required to unlock the building
                 string reqText = "Membutuhkan:\n";
@@ -112,13 +116,13 @@ public class BuildMenuManager : MonoBehaviour
         }
     }
 
-public void HideBuildingInfo()
-{
-    if (buildingInfoPanel != null)
+    public void HideBuildingInfo()
     {
-        buildingInfoPanel.SetActive(false);
-    }
-} 
+        if (buildingInfoPanel != null)
+        {
+            buildingInfoPanel.SetActive(false);
+        }
+    } 
 
     public void ToggleBuildMenu()
     {
@@ -131,12 +135,15 @@ public void HideBuildingInfo()
         }
         else
         {
-            
+            HideBuildingInfo();
         }
+
         if (isMenuOpen && BuildingPlacer.Instance != null && BuildingPlacer.Instance.pendingBuilding != null)
         {
             BuildingPlacer.Instance.CancelPlacement();
         }
+
+        SyncBuildCameraState();
     }
 
     private void PopulateMenu()
@@ -155,6 +162,16 @@ public void HideBuildingInfo()
     {
         buildMenuPanel.SetActive(false);
         isMenuOpen = false;
+        HideBuildingInfo();
         BuildingPlacer.Instance.StartPlacement(data);
+        SyncBuildCameraState();
+    }
+
+    private void SyncBuildCameraState()
+    {
+        if (BuildDroneCamera.Instance == null) return;
+
+        bool isPlacing = BuildingPlacer.Instance != null && BuildingPlacer.Instance.pendingBuilding != null;
+        BuildDroneCamera.Instance.SetBuildMode(isMenuOpen || isPlacing);
     }
 }
