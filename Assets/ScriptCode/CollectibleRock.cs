@@ -12,6 +12,7 @@ public class CollectibleRock : MonoBehaviour, Interact
     void Awake()
     {
         rockCollider = GetComponent<Collider>();
+        if (rockCollider == null) rockCollider = GetComponentInChildren<Collider>();
         rockRenderers = GetComponentsInChildren<Renderer>();
     }
 
@@ -28,10 +29,12 @@ public class CollectibleRock : MonoBehaviour, Interact
             Debug.LogWarning("CollectibleRock is missing its RockData ScriptableObject!", this);
             return;
         }
+
         if (PlayerAnimator.Instance != null)
         {
             PlayerAnimator.Instance.TriggerPickup(transform.position);
         }
+
         // 1. Calculate random yield
         int collectedAmount = Random.Range(rockData.minRockAmount, rockData.maxRockAmount + 1);
 
@@ -58,19 +61,28 @@ public class CollectibleRock : MonoBehaviour, Interact
             QuestManager.Instance.AddResourceCollected(rockData.resourceType, collectedAmount);
         }
 
-        // 4. Spawn floating text feedback
-        if (rockData.floatingTextPrefab != null)
-        {
-            GameObject textObj = Instantiate(
-                rockData.floatingTextPrefab,
-                transform.position + rockData.textOffset,
-                Quaternion.identity
-            );
+        // 4. Spawn floating text centered above the collider
+        GameObject prefabToSpawn = rockData.floatingTextPrefab != null
+            ? rockData.floatingTextPrefab
+            : (RockSpawner.Instance != null ? RockSpawner.Instance.floatingTextPrefab : null);
 
+        if (prefabToSpawn != null)
+        {
+            Vector3 basePos = (rockCollider != null)
+                ? rockCollider.bounds.center + Vector3.up * (rockCollider.bounds.extents.y + 0.35f)
+                : transform.position + Vector3.up * 1.2f;
+
+            Vector3 spawnPos = basePos + rockData.textOffset;
+
+            GameObject textObj = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity);
             Floattext floatText = textObj.GetComponent<Floattext>();
             if (floatText != null)
             {
-                floatText.Setup($"+{collectedAmount} {rockData.resourceType}", Color.white);
+                string label = rockData.resourceType == ResourceCategory.Stone ? "Batu"
+                             : rockData.resourceType == ResourceCategory.Wood  ? "Kayu"
+                             : "Gandum";
+
+                floatText.Setup($"+{collectedAmount} {label}", Color.white);
             }
         }
 

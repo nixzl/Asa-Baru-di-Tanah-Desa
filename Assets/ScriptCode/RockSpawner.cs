@@ -3,8 +3,13 @@ using UnityEngine;
 
 public class RockSpawner : MonoBehaviour
 {
+    public static RockSpawner Instance;
+
     [Header("Rock Types to Spawn")]
     public List<RockData> rockTypes = new List<RockData>();
+
+    [Header("Popup UI")]
+    public GameObject floatingTextPrefab;
 
     [Header("Spawn Settings")]
     public int rockCount = 15;
@@ -16,6 +21,11 @@ public class RockSpawner : MonoBehaviour
     public LayerMask obstacleLayer; // Select Buildings, Roads, or other Rocks to prevent overlap
     public float checkRadius = 1.5f;
     public bool randomRotation = true;
+
+    void Awake()
+    {
+        if (Instance == null) Instance = this;
+    }
 
     void Start()
     {
@@ -72,6 +82,27 @@ public class RockSpawner : MonoBehaviour
 
                 spawned++;
             }
+        }
+    }
+
+    public void SpawnRockPopup(GameObject rockObject, int amount)
+    {
+        if (floatingTextPrefab == null || rockObject == null) return;
+
+        // Find the exact visual/collider top-center of the rock
+        Vector3 spawnPos = rockObject.transform.position + Vector3.up * 1.2f;
+        Collider col = rockObject.GetComponentInChildren<Collider>();
+        if (col != null)
+        {
+            spawnPos = col.bounds.center + Vector3.up * (col.bounds.extents.y + 0.35f);
+        }
+
+        // Instantiate unparented in world space so rock scale never stretches the text
+        GameObject popup = Instantiate(floatingTextPrefab, spawnPos, Quaternion.identity);
+        Floattext ft = popup.GetComponent<Floattext>();
+        if (ft != null)
+        {
+            ft.Setup($"+{amount} Batu", Color.white);
         }
     }
 

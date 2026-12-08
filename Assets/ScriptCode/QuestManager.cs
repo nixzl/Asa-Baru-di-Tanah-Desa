@@ -916,6 +916,7 @@ public class QuestManager : MonoBehaviour
 
     public void OnBuildingConstructed(string buildingName)
     {
+        if (TutorialManager.Instance != null) TutorialManager.Instance.OnBuildingConstructed();
         bool anyChanged = false;
 
         foreach (Quest q in quests)
@@ -953,6 +954,7 @@ public class QuestManager : MonoBehaviour
 
     public void OnWorkerAssigned(string buildingName, int workerCount = 1)
     {
+        if (TutorialManager.Instance != null) TutorialManager.Instance.OnWorkerAssigned();
         if (string.IsNullOrWhiteSpace(buildingName) || workerCount <= 0) return;
 
         bool anyChanged = false;

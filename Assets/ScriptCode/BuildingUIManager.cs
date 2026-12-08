@@ -11,10 +11,10 @@ public class BuildingUIManager : MonoBehaviour
     public GameObject uIPanel;
     public TextMeshProUGUI availabilityText;    // Above divider: Pekerja Tersedia & Membutuhkan
     public TextMeshProUGUI assignedWorkersText; // Below divider: Menambahkan / Bekerja
-    public TMP_InputField minuteInput;
+    public WorkerDurationSelector durationSelector;
     public Button startButton;
-    public TextMeshProUGUI startButtonText;     // Optional: switches between "MULAI" and "SIMPAN"
-    public Button unassignAllButton;            // Optional: button to recall all workers mid-production
+    public TextMeshProUGUI startButtonText;     // Switches between "MULAI", "SIMPAN", and "HENTIKAN"
+    public Button unassignAllButton;            // Optional: recall all workers mid-production
 
     [Header("Top-Right Active Work HUD (Below Reputation Bar)")]
     public GameObject activeWorkHudPanel;
@@ -26,7 +26,7 @@ public class BuildingUIManager : MonoBehaviour
 
     private ResourceGenerator currentBuilding;
     private int pendingWorkers = 0;
-    private int pendingMinutes = 0;
+    private int pendingMinutes = 1;
     private readonly List<ResourceGenerator> activeBuildings = new List<ResourceGenerator>();
 
     void Awake()
@@ -47,30 +47,27 @@ public class BuildingUIManager : MonoBehaviour
     {
         currentBuilding = building;
 
+        if (durationSelector == null && uIPanel != null)
+        {
+            durationSelector = uIPanel.GetComponentInChildren<WorkerDurationSelector>(true);
+        }
+
         if (building.isWorking)
         {
-            // Mid-production mode: load current assigned workers so the player can unassign them
+            // Mid-production mode: load current workers & remaining minutes
             pendingWorkers = building.assignedWorkers;
-            pendingMinutes = Mathf.CeilToInt(building.remainingSeconds / 60f);
+            pendingMinutes = Mathf.Clamp(Mathf.CeilToInt(building.remainingSeconds / 60f), 1, 5);
 
-            if (minuteInput != null)
-            {
-                minuteInput.text = pendingMinutes.ToString();
-                minuteInput.interactable = false; // Lock duration while already running
-            }
+            if (durationSelector != null) durationSelector.SetState(pendingMinutes, false);
             if (unassignAllButton != null) unassignAllButton.gameObject.SetActive(true);
         }
         else
         {
-            // Idle mode: assign new workers and duration
+            // Idle mode: default to minimum required workers and 1 minute
             pendingWorkers = Mathf.Min(building.minWorkersRequired, ResourceManager.Instance.availableWorkers);
-            pendingMinutes = 0;
+            pendingMinutes = 1;
 
-            if (minuteInput != null)
-            {
-                minuteInput.text = "";
-                minuteInput.interactable = true;
-            }
+            if (durationSelector != null) durationSelector.SetState(pendingMinutes, true);
             if (unassignAllButton != null) unassignAllButton.gameObject.SetActive(false);
         }
 
@@ -100,11 +97,11 @@ public class BuildingUIManager : MonoBehaviour
         }
     }
 
-    public void OnMinuteInputChanged(string input)
+    public void SetDurationMinutes(int minutes)
     {
-        if (int.TryParse(input, out int result)) pendingMinutes = result;
-        else pendingMinutes = 0;
+        if (currentBuilding != null && currentBuilding.isWorking) return;
 
+        pendingMinutes = Mathf.Clamp(minutes, 1, 5);
         UpdateUI();
     }
 
@@ -114,10 +111,9 @@ public class BuildingUIManager : MonoBehaviour
 
         if (currentBuilding.isWorking)
         {
-            // Apply worker changes mid-production (unassigns excess or stops if below minimum)
             currentBuilding.UpdateWorkersMidProduction(pendingWorkers);
         }
-        else if (startButton.interactable)
+        else if (startButton != null && startButton.interactable)
         {
             currentBuilding.AssignWork(pendingWorkers, pendingMinutes);
         }
@@ -125,7 +121,6 @@ public class BuildingUIManager : MonoBehaviour
         ClosePanel();
     }
 
-    // Hook this to a "Hentikan / Unassign" button (or set workers to 0 and click Confirm)
     public void UnassignAllNow()
     {
         if (currentBuilding != null && currentBuilding.isWorking)
@@ -154,14 +149,12 @@ public class BuildingUIManager : MonoBehaviour
         int currentlyAssignedToThis = currentBuilding.isWorking ? currentBuilding.assignedWorkers : 0;
         int remainingAvailable = (ResourceManager.Instance.availableWorkers + currentlyAssignedToThis) - pendingWorkers;
 
-        // 1. Upper text (above the horizontal line)
         if (availabilityText != null)
         {
             availabilityText.text = $"Pekerja Tersedia: {remainingAvailable}\n" +
                                     $"Membutuhkan {currentBuilding.minWorkersRequired} pekerja";
         }
 
-        // 2. Lower text (below the horizontal line)
         if (assignedWorkersText != null)
         {
             if (currentBuilding.isWorking)
@@ -176,7 +169,7 @@ public class BuildingUIManager : MonoBehaviour
             if (startButtonText != null)
                 startButtonText.text = willStopAll ? "HENTIKAN" : "SIMPAN";
 
-            startButton.interactable = true;
+            if (startButton != null) startButton.interactable = true;
         }
         else
         {
@@ -184,8 +177,8 @@ public class BuildingUIManager : MonoBehaviour
                 startButtonText.text = "MULAI";
 
             bool hasEnoughWorkers = pendingWorkers >= currentBuilding.minWorkersRequired;
-            bool hasValidTime = pendingMinutes > 0;
-            startButton.interactable = hasEnoughWorkers && hasValidTime;
+            bool hasValidTime = pendingMinutes >= 1 && pendingMinutes <= 5;
+            if (startButton != null) startButton.interactable = hasEnoughWorkers && hasValidTime;
         }
     }
 
@@ -218,7 +211,6 @@ public class BuildingUIManager : MonoBehaviour
 
         if (!activeWorkHudPanel.activeSelf) activeWorkHudPanel.SetActive(true);
 
-        // Display the building closest to finishing
         ResourceGenerator nextToFinish = activeBuildings[0];
         for (int i = 1; i < activeBuildings.Count; i++)
         {

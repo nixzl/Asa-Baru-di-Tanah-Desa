@@ -3,29 +3,45 @@ using TMPro;
 
 public class Floattext : MonoBehaviour
 {
-    // TMP_Text works for BOTH standard TextMeshPro and TextMeshProUGUI
-    private TMP_Text textMesh;
+    public TMP_Text textMesh;
+    public float floatSpeed = 1.2f;
+    public float lifetime = 1.0f;
+    public Vector3 worldScale = new Vector3(0.1f, 0.1f, 0.1f);
+
+    private Camera mainCam;
+
+    void Awake()
+    {
+        mainCam = Camera.main;
+        if (textMesh == null) textMesh = GetComponentInChildren<TMP_Text>();
+
+        transform.SetParent(null);
+        transform.localScale = worldScale;
+    }
 
     public void Setup(string message, Color color)
     {
-        textMesh = GetComponentInChildren<TMP_Text>(); 
-        
         if (textMesh != null)
         {
             textMesh.text = message;
             textMesh.color = color;
-        }
-        else
-        {
-            Debug.LogError("Floattext Error: No TextMeshPro component found on this prefab or its children!");
-        }
 
-        Destroy(gameObject, 2f); // Disappear after 2 seconds
+            if (textMesh is TextMeshProUGUI uiText)
+            {
+                uiText.raycastTarget = false;
+            }
+        }
+        Destroy(gameObject, lifetime);
     }
 
-    void Update()
+    void LateUpdate()
     {
-        // Float upward at 2 units per second
-        transform.position += Vector3.up * 2f * Time.deltaTime; 
+        transform.position += Vector3.up * floatSpeed * Time.deltaTime;
+
+        if (mainCam == null) mainCam = Camera.main;
+        if (mainCam != null)
+        {
+            transform.rotation = mainCam.transform.rotation;
+        }
     }
 }

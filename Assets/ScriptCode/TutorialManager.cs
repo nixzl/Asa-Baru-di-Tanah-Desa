@@ -8,15 +8,19 @@ public class TutorialManager : MonoBehaviour
 {
     public enum TutorialStage
     {
-        Step1_WelcomeAndMove = 0,         // 1-3: Welcome + click ground to move
-        Step4_PointToMissionButton = 1,   // 4-5: Reappear after delay + point to Mission button
-        Step7A_HighlightMissionList = 2,  // 7a: Highlight SidebarScroll (Mission list)
-        Step7B_HighlightDescription = 3,  // 7b: Highlight Desc & Progress
-        Step7C_HighlightActionButton = 4, // 7c: Highlight Oke / Give button
-        WaitingForFirstClear = 5,         // Hidden while player completes & claims first mission
-        Step8_PointToNPC = 6,             // 8: Point to NPC after first mission is cleared
-        Step10_ElaborateNPC = 7,          // 9-10: Elaborate after interacting with NPC
-        Step11_Cleared = 8                // 11: Tutorial cleared & saved
+        Step1_WelcomeAndMove = 0,         // Welcome + click ground to move
+        Step4_PointToMissionButton = 1,   // Reappear after delay + point to Mission button
+        Step7A_HighlightMissionList = 2,  // Highlight SidebarScroll (Mission list)
+        Step7B_HighlightDescription = 3,  // Highlight Desc & Progress
+        Step7C_HighlightActionButton = 4, // Highlight Oke / Give button
+        Step7D_HighlightTracker = 5,      // NEW: Highlight HUD Mission Tracker
+        WaitingForFirstClear = 6,         // Hidden while player completes & claims first mission
+        Step8_PointToNPC = 7,             // Point to NPC after first mission is cleared
+        Step10_ElaborateNPC = 8,          // Elaborate after interacting with NPC
+        Step11_ConstructBuilding = 9,     // NEW: Highlight Build button & explain construction
+        Step12_AssignWorkers = 10,        // NEW: Explain clicking building & assigning workers
+        Step13_ReputationSystem = 11,     // NEW: Highlight Reputation bar & explain leveling
+        Step14_Cleared = 12               // Tutorial cleared & saved
     }
 
     public static TutorialManager Instance;
@@ -30,10 +34,15 @@ public class TutorialManager : MonoBehaviour
     public TextMeshProUGUI nextButtonText;
 
     [Header("Mission Panel Highlight Targets")]
-    public RectTransform missionButtonTarget;
+    public RectTransform missionButtonTarget;       // Canvas / MissionButt
     public RectTransform missionListTarget;         // MisiPanelUI / SidebarScroll
     public RectTransform missionDescriptionTarget;  // MisiPanelUI / Desc
     public RectTransform missionActionButtonTarget; // MisiPanelUI / Button
+
+    [Header("Extended Tutorial Targets")]
+    public RectTransform missionTrackerTarget;      // Canvas / Tracker
+    public RectTransform buildButtonTarget;         // Canvas / ActionButt (Build button)
+    public RectTransform reputationBarTarget;       // Canvas / ProgressBarUI (or Lv. bar)
 
     [Header("Pointers & Highlight Frame")]
     [Tooltip("Border Image inside Canvas (Raycast Target OFF) that wraps around the highlighted UI element.")]
@@ -45,16 +54,12 @@ public class TutorialManager : MonoBehaviour
     [Header("Adaptive Panel Positioning")]
     public bool useAdaptivePositioning = true;
     public float panelMoveSpeed = 12f;
-    [Tooltip("Default anchored position (e.g., bottom-center) for HUD steps.")]
-    public Vector2 defaultPanelPos = new Vector2(0f, 35f);
-    [Tooltip("Anchored position during 1/3 (moved right so left Mission List is clear).")]
-    public Vector2 listHighlightPanelPos = new Vector2(150f, 35f);
-    [Tooltip("Anchored position during 2/3 (moved lower-right so Description is clear).")]
-    public Vector2 descHighlightPanelPos = new Vector2(150f, 35f);
-    [Tooltip("Anchored position during 3/3 (moved left so Oke/Give button is clear).")]
-    public Vector2 buttonHighlightPanelPos = new Vector2(-140f, 35f);
+    public Vector2 defaultPanelPos = new Vector2(0f, 25f);
+    public Vector2 listHighlightPanelPos = new Vector2(140f, 25f);
+    public Vector2 descHighlightPanelPos = new Vector2(140f, 25f);
+    public Vector2 buttonHighlightPanelPos = new Vector2(-150f, 10f);
 
-    [Header("World NPC Pointer (Step 8)")]
+    [Header("World NPC Pointer")]
     public Transform targetNPC;
     public RectTransform npcPointerArrow;
     public Vector3 npcWorldOffset = new Vector3(0f, 2.6f, 0f);
@@ -62,7 +67,7 @@ public class TutorialManager : MonoBehaviour
     [Header("Timing Settings")]
     public float delayBeforeMissionPrompt = 1.5f;
     public float delayAfterMissionOpen = 0.25f;
-    public float finalElaborationDuration = 6.0f;
+    public float finalElaborationDuration = 8.0f;
     public float fadeSpeed = 8f;
 
     private TutorialStage currentStage = TutorialStage.Step1_WelcomeAndMove;
@@ -94,7 +99,7 @@ public class TutorialManager : MonoBehaviour
         }
 
         int saved = PlayerPrefs.GetInt(TUTORIAL_SAVE_KEY, 0);
-        currentStage = (TutorialStage)Mathf.Clamp(saved, 0, (int)TutorialStage.Step11_Cleared);
+        currentStage = (TutorialStage)Mathf.Clamp(saved, 0, (int)TutorialStage.Step14_Cleared);
 
         HideAllHighlights();
 
@@ -104,15 +109,13 @@ public class TutorialManager : MonoBehaviour
             tutorialCanvasGroup.blocksRaycasts = false;
         }
 
-        if (currentStage == TutorialStage.Step11_Cleared)
+        if (currentStage == TutorialStage.Step14_Cleared)
         {
             if (tutorialPanel != null) tutorialPanel.SetActive(false);
             return;
         }
 
-        if (currentStage == TutorialStage.Step1_WelcomeAndMove ||
-            currentStage == TutorialStage.Step4_PointToMissionButton ||
-            currentStage == TutorialStage.Step8_PointToNPC)
+        if (currentStage != TutorialStage.WaitingForFirstClear)
         {
             ShowStage(currentStage);
         }
@@ -135,8 +138,8 @@ public class TutorialManager : MonoBehaviour
             }
         }
 
-        // Step 10 -> 11: Auto-clear tutorial after reading NPC elaboration
-        if (currentStage == TutorialStage.Step10_ElaborateNPC && isPanelVisible && autoClearTimer > 0f)
+        // Auto-clear after final Reputation explanation timer finishes
+        if (currentStage == TutorialStage.Step13_ReputationSystem && isPanelVisible && autoClearTimer > 0f)
         {
             autoClearTimer -= Time.unscaledDeltaTime;
             if (autoClearTimer <= 0f)
@@ -195,10 +198,9 @@ public class TutorialManager : MonoBehaviour
         float bob = Mathf.Sin(Time.unscaledTime * 5f) * 8f;
         RectTransform activeTarget = GetCurrentUITarget();
 
-        // Snap highlight border around the active UI target
         if (highlightFrame != null)
         {
-            bool showHighlight = isPanelVisible && activeTarget != null;
+            bool showHighlight = isPanelVisible && activeTarget != null && activeTarget.gameObject.activeInHierarchy;
             highlightFrame.gameObject.SetActive(showHighlight);
             if (showHighlight)
             {
@@ -206,10 +208,9 @@ public class TutorialManager : MonoBehaviour
             }
         }
 
-        // Position bouncing UI arrow above the active UI target
         if (uiPointerArrow != null)
         {
-            bool showArrow = isPanelVisible && activeTarget != null;
+            bool showArrow = isPanelVisible && activeTarget != null && activeTarget.gameObject.activeInHierarchy;
             uiPointerArrow.gameObject.SetActive(showArrow);
             if (showArrow)
             {
@@ -220,7 +221,6 @@ public class TutorialManager : MonoBehaviour
             }
         }
 
-        // Step 8: Track target NPC in world space
         if (npcPointerArrow != null)
         {
             bool showNPCArrow = (currentStage == TutorialStage.Step8_PointToNPC &&
@@ -251,6 +251,9 @@ public class TutorialManager : MonoBehaviour
             case TutorialStage.Step7A_HighlightMissionList: return missionListTarget;
             case TutorialStage.Step7B_HighlightDescription: return missionDescriptionTarget;
             case TutorialStage.Step7C_HighlightActionButton:return missionActionButtonTarget;
+            case TutorialStage.Step7D_HighlightTracker:     return missionTrackerTarget;
+            case TutorialStage.Step11_ConstructBuilding:    return buildButtonTarget;
+            case TutorialStage.Step13_ReputationSystem:     return reputationBarTarget;
             default: return null;
         }
     }
@@ -275,7 +278,7 @@ public class TutorialManager : MonoBehaviour
 
     public void OnMissionPanelOpened()
     {
-        if (currentStage == TutorialStage.Step11_Cleared) return;
+        if (currentStage == TutorialStage.Step14_Cleared) return;
 
         if (currentStage == TutorialStage.Step1_WelcomeAndMove ||
             currentStage == TutorialStage.Step4_PointToMissionButton)
@@ -287,6 +290,7 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
+    // Closing MisiPanelUI during the tour immediately highlights the HUD Tracker
     public void OnMissionPanelClosed()
     {
         if (currentStage == TutorialStage.Step7A_HighlightMissionList ||
@@ -294,14 +298,13 @@ public class TutorialManager : MonoBehaviour
             currentStage == TutorialStage.Step7C_HighlightActionButton)
         {
             StopDelayedCoroutine();
-            HidePanel();
-            SaveStage(TutorialStage.WaitingForFirstClear);
+            ShowStage(TutorialStage.Step7D_HighlightTracker);
         }
     }
 
     public void OnFirstMissionCleared()
     {
-        if (currentStage == TutorialStage.Step11_Cleared) return;
+        if (currentStage == TutorialStage.Step14_Cleared) return;
 
         if ((int)currentStage <= (int)TutorialStage.WaitingForFirstClear)
         {
@@ -320,7 +323,27 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
-    // Advances one step per click (frame-guarded so duplicate listeners never skip 2/3)
+    // Called from QuestManager.OnBuildingConstructed
+    public void OnBuildingConstructed()
+    {
+        if (currentStage == TutorialStage.Step11_ConstructBuilding)
+        {
+            StopDelayedCoroutine();
+            ShowStage(TutorialStage.Step12_AssignWorkers);
+        }
+    }
+
+    // Called from QuestManager.OnWorkerAssigned
+    public void OnWorkerAssigned()
+    {
+        if (currentStage == TutorialStage.Step12_AssignWorkers)
+        {
+            StopDelayedCoroutine();
+            ShowStage(TutorialStage.Step13_ReputationSystem);
+        }
+    }
+
+    // Advances one step per click (frame-guarded)
     public void OnNextButtonClicked()
     {
         if (lastNextClickFrame == Time.frameCount) return;
@@ -329,10 +352,6 @@ public class TutorialManager : MonoBehaviour
         switch (currentStage)
         {
             case TutorialStage.Step7A_HighlightMissionList:
-                if (missionDescriptionTarget == null)
-                {
-                    Debug.LogWarning("[TutorialManager] Mission Description Target is unassigned in the Inspector—assign MisiPanelUI/Desc.");
-                }
                 ShowStage(TutorialStage.Step7B_HighlightDescription);
                 break;
 
@@ -341,11 +360,35 @@ public class TutorialManager : MonoBehaviour
                 break;
 
             case TutorialStage.Step7C_HighlightActionButton:
+                // Close MisiPanelUI so the HUD Tracker behind it is clearly visible
+                if (InventoryUIManager.Instance != null)
+                {
+                    InventoryUIManager.Instance.CloseMissions();
+                }
+                else
+                {
+                    ShowStage(TutorialStage.Step7D_HighlightTracker);
+                }
+                break;
+
+            case TutorialStage.Step7D_HighlightTracker:
                 HidePanel();
                 SaveStage(TutorialStage.WaitingForFirstClear);
                 break;
 
             case TutorialStage.Step10_ElaborateNPC:
+                ShowStage(TutorialStage.Step11_ConstructBuilding);
+                break;
+
+            case TutorialStage.Step11_ConstructBuilding:
+                ShowStage(TutorialStage.Step12_AssignWorkers);
+                break;
+
+            case TutorialStage.Step12_AssignWorkers:
+                ShowStage(TutorialStage.Step13_ReputationSystem);
+                break;
+
+            case TutorialStage.Step13_ReputationSystem:
                 ClearTutorial();
                 break;
         }
@@ -382,7 +425,7 @@ public class TutorialManager : MonoBehaviour
 
             case TutorialStage.Step7A_HighlightMissionList:
                 SetText(
-                    "1/3 • Daftar Misi",
+                    "1/4 • Daftar Misi",
                     "Ini adalah daftar Misi Utama dan Misi Sampingan. Pilih misi di sini untuk melihat detailnya."
                 );
                 showNextBtn = true;
@@ -390,7 +433,7 @@ public class TutorialManager : MonoBehaviour
 
             case TutorialStage.Step7B_HighlightDescription:
                 SetText(
-                    "2/3 • Deskripsi & Target",
+                    "2/4 • Deskripsi & Target",
                     "Bagian ini menjelaskan cerita misi, target yang harus diselesaikan, serta hadiah yang akan kamu dapat."
                 );
                 showNextBtn = true;
@@ -398,24 +441,56 @@ public class TutorialManager : MonoBehaviour
 
             case TutorialStage.Step7C_HighlightActionButton:
                 SetText(
-                    "3/3 • Tombol Klaim",
-                    "Setelah target misi tercapai, tekan tombol 'Oke' untuk mengambil hadiah!"
+                    "3/4 • Tombol Klaim",
+                    "Setelah target misi tercapai, tekan tombol 'Oke' (atau 'Give') untuk mengambil hadiah!"
                 );
                 showNextBtn = true;
-                btnLabel = "Mengerti";
+                break;
+
+            case TutorialStage.Step7D_HighlightTracker:
+                SetText(
+                    "4/4 • Panel Tracker Misi",
+                    "Panel di pojok ini menampilkan progres misi aktif secara langsung tanpa perlu membuka menu Misi."
+                );
+                showNextBtn = true;
+                btnLabel = "Mulai Misi";
                 break;
 
             case TutorialStage.Step8_PointToNPC:
                 SetText(
                     "Misi Pertama Selesai!",
-                    "Sekarang dekati dan bicara dengan kepala desa untuk mengambil misi berikutnya."
+                    "Sekarang dekati dan bicara dengan warga desa yang ditunjuk panah untuk mengambil misi berikutnya."
                 );
                 break;
 
             case TutorialStage.Step10_ElaborateNPC:
                 SetText(
                     "Misi dari Warga Desa",
-                    "Warga desa memiliki berbagai Misi dan selalu spawn di sekitar lapangan hijau. Bantu mereka untuk mendapatkan sumber daya dan meningkatkan Reputasi desa!"
+                    "Warga desa memiliki berbagai Misi dan selalu muncul di sekitar lapangan hijau. Selesaikan misi mereka untuk membangun desa!"
+                );
+                showNextBtn = true;
+                break;
+
+            case TutorialStage.Step11_ConstructBuilding:
+                SetText(
+                    "Membangun Fasilitas",
+                    "Tekan tombol Build yang ditunjuk panah, pilih bangunan seperti Ladang atau Pabrik, lalu klik area kosong untuk membangun."
+                );
+                showNextBtn = true;
+                break;
+
+            case TutorialStage.Step12_AssignWorkers:
+                SetText(
+                    "Menugaskan Pekerja",
+                    "Klik bangunan produksi yang sudah berdiri, atur jumlah pekerja dan durasi kerja (1–5 menit), lalu tekan MULAI."
+                );
+                showNextBtn = true;
+                break;
+
+            case TutorialStage.Step13_ReputationSystem:
+                SetText(
+                    "Sistem Reputasi Desa",
+                    "Setiap misi yang selesai menambah Reputasi dan menaikkan Level desa. Reputasi tinggi membuka perkembangan desa lebih lanjut!"
                 );
                 showNextBtn = true;
                 btnLabel = "Selesai";
@@ -426,7 +501,6 @@ public class TutorialManager : MonoBehaviour
         if (nextButton != null) nextButton.gameObject.SetActive(showNextBtn);
         if (nextButtonText != null) nextButtonText.text = btnLabel;
 
-        // Rebuild adaptive layout immediately after text & button visibility change
         if (tutorialPanelRect != null)
         {
             Canvas.ForceUpdateCanvases();
@@ -484,7 +558,7 @@ public class TutorialManager : MonoBehaviour
     {
         StopDelayedCoroutine();
         HidePanel();
-        SaveStage(TutorialStage.Step11_Cleared);
+        SaveStage(TutorialStage.Step14_Cleared);
         if (tutorialPanel != null) tutorialPanel.SetActive(false);
     }
 
