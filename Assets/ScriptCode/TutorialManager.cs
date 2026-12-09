@@ -274,7 +274,7 @@ public class TutorialManager : MonoBehaviour
         highlightFrame.sizeDelta = (max - min) + padding;
     }
 
-    // --- GAMEPLAY HOOKS ---
+    //  GAMEPLAY HOOKS 
 
     public void OnMissionPanelOpened()
     {
@@ -394,7 +394,7 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
-    // --- INTERNAL STATE & UI CONTROL ---
+    // INTERNAL STATE & UI CONTROL
 
     private void ShowStage(TutorialStage stage)
     {
@@ -569,7 +569,7 @@ public class TutorialManager : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    [ContextMenu("Reset 11-Step Tutorial")]
+    [ContextMenu("Reset Tutorial")]
     public void ResetTutorial()
     {
         StopDelayedCoroutine();

@@ -128,6 +128,11 @@ public class QuestManager : MonoBehaviour
     public List<Quest> quests = new List<Quest>();
     private Quest selectedQuest;
 
+    [Header("Completion / Game Over")]
+    public bool triggerGameOverOnAllQuestsDone = true;
+    [Tooltip("Set to total quests in the game (including NPC missions) so Game Over doesn't trigger early before talking to NPCs.")]
+    public int minimumQuestsBeforeGameOver = 1;
+
     [Header("HUD Notification Badge")]
     public GameObject missionNotificationBadge;
     public GameObject missionPanelObject;
@@ -800,6 +805,8 @@ public class QuestManager : MonoBehaviour
         UpdateNotificationBadge();
         UpdateHUDTracker();
 
+        bool playedDespawnTransition = false;
+
         if (quest.despawnNPCWithTransition && quest.ownerNPC != null && quest.ownerNPC.gameObject.activeInHierarchy)
         {
             if (!quest.ownerNPC.HasReadyNextMission())
@@ -820,12 +827,15 @@ public class QuestManager : MonoBehaviour
 
                 if (SceneTransitionManager.Instance != null)
                 {
+                    playedDespawnTransition = true;
                     SceneTransitionManager.Instance.PlayTransition(() =>
                     {
                         if (npcToDespawn != null)
                         {
                             npcToDespawn.gameObject.SetActive(false);
                         }
+                        CheckNPCRespawns();
+                        CheckAllQuestsCompleted();
                     });
                 }
                 else
@@ -835,7 +845,43 @@ public class QuestManager : MonoBehaviour
             }
         }
 
-        CheckNPCRespawns();
+        if (!playedDespawnTransition)
+        {
+            CheckNPCRespawns();
+            CheckAllQuestsCompleted();
+        }
+    }
+
+    // --- CHECK IF ALL QUESTS ARE COMPLETED TO TRIGGER GAME OVER ---
+    public void CheckAllQuestsCompleted()
+    {
+        if (!triggerGameOverOnAllQuestsDone || GameOverManager.Instance == null) return;
+        if (quests == null || quests.Count < Mathf.Max(1, minimumQuestsBeforeGameOver)) return;
+
+        foreach (Quest q in quests)
+        {
+            if (q == null || !q.isClaimed || q.isFailed)
+            {
+                return;
+            }
+        }
+
+        // Ensure no NPC in the scene still has an unlocked mission waiting to be accepted
+        QuestNPC[] allNPCs = FindObjectsByType<QuestNPC>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (QuestNPC npc in allNPCs)
+        {
+            if (npc != null && npc.HasReadyNextMission())
+            {
+                return;
+            }
+        }
+
+        if (missionPanelObject != null && missionPanelObject.activeSelf)
+        {
+            missionPanelObject.SetActive(false);
+        }
+
+        GameOverManager.Instance.TriggerGameOver();
     }
 
     public bool CanDeliverAllObjectives(Quest quest)

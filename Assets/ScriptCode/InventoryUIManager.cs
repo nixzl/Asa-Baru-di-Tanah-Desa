@@ -91,7 +91,7 @@ public class InventoryUIManager : MonoBehaviour
         }
     }
 
-    // --- Warehouse ---
+    // Warehouse
     public void OpenWarehouse()
     {
         if (warehousePanel != null) warehousePanel.SetActive(true);
@@ -104,8 +104,7 @@ public class InventoryUIManager : MonoBehaviour
         Time.timeScale = 1f;
     }
 
-    // --- Missions ---
-// --- Missions ---
+    // Missions
     public void OpenMissions()
     {
         if (missionPanel != null) missionPanel.SetActive(true);
@@ -125,7 +124,7 @@ public class InventoryUIManager : MonoBehaviour
         if (TutorialManager.Instance != null) TutorialManager.Instance.OnMissionPanelClosed();
     }
 
-    // --- Worker & Build Menu ---
+    //  Worker & Build Menu 
     public void OpenWorkerPanel()
     {
         if (workerPanel != null) workerPanel.SetActive(true);
@@ -150,7 +149,7 @@ public class InventoryUIManager : MonoBehaviour
         Time.timeScale = 1f;
     }
 
-    // --- Pause & Settings ---
+    //  Pause & Settings 
     public void OpenPausePanel()
     {
         if (pausePanel != null) pausePanel.SetActive(true);
