@@ -20,9 +20,13 @@ public class AudioManager : MonoBehaviour
     [Header("Settings UI")]
     public Slider bgmVolumeSlider;
     public Slider sfxVolumeSlider;
+    public Toggle bgmToggle;
+    public Toggle sfxToggle;
 
     private const string BGM_VOLUME_KEY = "BGMVolume";
     private const string SFX_VOLUME_KEY = "SFXVolume";
+    private const string BGM_ENABLED_KEY = "BGMEnabled";
+    private const string SFX_ENABLED_KEY = "SFXEnabled";
 
     void Awake()
     {
@@ -53,33 +57,53 @@ public class AudioManager : MonoBehaviour
 
     void Start()
     {
+        // 1. Load & apply Music (BGM) volume and toggle state
         float savedBGMVolume = PlayerPrefs.GetFloat(BGM_VOLUME_KEY, 1f);
-        SetBGMVolume(savedBGMVolume);
+        bool isBGMEnabled = PlayerPrefs.GetInt(BGM_ENABLED_KEY, 1) == 1;
 
         if (bgmVolumeSlider != null)
         {
             bgmVolumeSlider.minValue = 0f;
             bgmVolumeSlider.maxValue = 1f;
             bgmVolumeSlider.wholeNumbers = false;
-            bgmVolumeSlider.value = savedBGMVolume;
+            bgmVolumeSlider.SetValueWithoutNotify(savedBGMVolume);
 
-            bgmVolumeSlider.onValueChanged.RemoveListener(SetBGMVolume);
-            bgmVolumeSlider.onValueChanged.AddListener(SetBGMVolume);
+            bgmVolumeSlider.onValueChanged.RemoveListener(OnBGMSliderChanged);
+            bgmVolumeSlider.onValueChanged.AddListener(OnBGMSliderChanged);
         }
 
+        if (bgmToggle != null)
+        {
+            bgmToggle.SetIsOnWithoutNotify(isBGMEnabled);
+            bgmToggle.onValueChanged.RemoveListener(OnBGMToggleChanged);
+            bgmToggle.onValueChanged.AddListener(OnBGMToggleChanged);
+        }
+
+        ApplyBGMState(savedBGMVolume, isBGMEnabled);
+
+        // 2. Load & apply SFX volume and toggle state
         float savedSFXVolume = PlayerPrefs.GetFloat(SFX_VOLUME_KEY, 1f);
-        SetSFXVolume(savedSFXVolume);
+        bool isSFXEnabled = PlayerPrefs.GetInt(SFX_ENABLED_KEY, 1) == 1;
 
         if (sfxVolumeSlider != null)
         {
             sfxVolumeSlider.minValue = 0f;
             sfxVolumeSlider.maxValue = 1f;
             sfxVolumeSlider.wholeNumbers = false;
-            sfxVolumeSlider.value = savedSFXVolume;
+            sfxVolumeSlider.SetValueWithoutNotify(savedSFXVolume);
 
-            sfxVolumeSlider.onValueChanged.RemoveListener(SetSFXVolume);
-            sfxVolumeSlider.onValueChanged.AddListener(SetSFXVolume);
+            sfxVolumeSlider.onValueChanged.RemoveListener(OnSFXSliderChanged);
+            sfxVolumeSlider.onValueChanged.AddListener(OnSFXSliderChanged);
         }
+
+        if (sfxToggle != null)
+        {
+            sfxToggle.SetIsOnWithoutNotify(isSFXEnabled);
+            sfxToggle.onValueChanged.RemoveListener(OnSFXToggleChanged);
+            sfxToggle.onValueChanged.AddListener(OnSFXToggleChanged);
+        }
+
+        ApplySFXState(savedSFXVolume, isSFXEnabled);
 
         PlayBGM(mainBGM);
     }
@@ -95,33 +119,129 @@ public class AudioManager : MonoBehaviour
         bgmSource.Play();
     }
 
+    // --- SLIDER CALLBACKS ---
+    public void OnBGMSliderChanged(float volume)
+    {
+        SetBGMVolume(volume);
+    }
+
+    public void OnSFXSliderChanged(float volume)
+    {
+        SetSFXVolume(volume);
+    }
+
     public void SetBGMVolume(float volume)
     {
         float clamped = Mathf.Clamp01(volume);
-
-        if (bgmSource != null)
-        {
-            bgmSource.volume = clamped;
-        }
+        bool shouldBeEnabled = clamped > 0.001f;
 
         PlayerPrefs.SetFloat(BGM_VOLUME_KEY, clamped);
+        PlayerPrefs.SetInt(BGM_ENABLED_KEY, shouldBeEnabled ? 1 : 0);
+        PlayerPrefs.Save();
+
+        if (bgmToggle != null)
+        {
+            bgmToggle.SetIsOnWithoutNotify(shouldBeEnabled);
+        }
+
+        ApplyBGMState(clamped, shouldBeEnabled);
     }
 
     public void SetSFXVolume(float volume)
     {
         float clamped = Mathf.Clamp01(volume);
-
-        if (sfxSource != null)
-        {
-            sfxSource.volume = clamped;
-        }
+        bool shouldBeEnabled = clamped > 0.001f;
 
         PlayerPrefs.SetFloat(SFX_VOLUME_KEY, clamped);
+        PlayerPrefs.SetInt(SFX_ENABLED_KEY, shouldBeEnabled ? 1 : 0);
+        PlayerPrefs.Save();
+
+        if (sfxToggle != null)
+        {
+            sfxToggle.SetIsOnWithoutNotify(shouldBeEnabled);
+        }
+
+        ApplySFXState(clamped, shouldBeEnabled);
     }
 
+    // --- TOGGLE CALLBACKS ---
+    public void OnBGMToggleChanged(bool isOn)
+    {
+        SetBGMEnabled(isOn);
+    }
+
+    public void OnSFXToggleChanged(bool isOn)
+    {
+        SetSFXEnabled(isOn);
+    }
+
+    public void SetBGMEnabled(bool isEnabled)
+    {
+        float currentVol = bgmVolumeSlider != null
+            ? bgmVolumeSlider.value
+            : PlayerPrefs.GetFloat(BGM_VOLUME_KEY, 1f);
+
+        // If re-enabling while slider was dragged to 0, restore default audible volume
+        if (isEnabled && currentVol <= 0.001f)
+        {
+            currentVol = 1f;
+            if (bgmVolumeSlider != null) bgmVolumeSlider.SetValueWithoutNotify(currentVol);
+            PlayerPrefs.SetFloat(BGM_VOLUME_KEY, currentVol);
+        }
+
+        PlayerPrefs.SetInt(BGM_ENABLED_KEY, isEnabled ? 1 : 0);
+        PlayerPrefs.Save();
+
+        ApplyBGMState(currentVol, isEnabled);
+    }
+
+    public void SetSFXEnabled(bool isEnabled)
+    {
+        float currentVol = sfxVolumeSlider != null
+            ? sfxVolumeSlider.value
+            : PlayerPrefs.GetFloat(SFX_VOLUME_KEY, 1f);
+
+        // If re-enabling while slider was dragged to 0, restore default audible volume
+        if (isEnabled && currentVol <= 0.001f)
+        {
+            currentVol = 1f;
+            if (sfxVolumeSlider != null) sfxVolumeSlider.SetValueWithoutNotify(currentVol);
+            PlayerPrefs.SetFloat(SFX_VOLUME_KEY, currentVol);
+        }
+
+        PlayerPrefs.SetInt(SFX_ENABLED_KEY, isEnabled ? 1 : 0);
+        PlayerPrefs.Save();
+
+        ApplySFXState(currentVol, isEnabled);
+
+        if (isEnabled)
+        {
+            PlayClickSFX();
+        }
+    }
+
+    private void ApplyBGMState(float volume, bool isEnabled)
+    {
+        if (bgmSource != null)
+        {
+            bgmSource.volume = volume;
+            bgmSource.mute = !isEnabled;
+        }
+    }
+
+    private void ApplySFXState(float volume, bool isEnabled)
+    {
+        if (sfxSource != null)
+        {
+            sfxSource.volume = volume;
+            sfxSource.mute = !isEnabled;
+        }
+    }
+
+    // --- PLAYBACK HELPERS ---
     public void PlaySFX(AudioClip clip)
     {
-        if (clip == null || sfxSource == null) return;
+        if (clip == null || sfxSource == null || sfxSource.mute) return;
         sfxSource.PlayOneShot(clip);
     }
 

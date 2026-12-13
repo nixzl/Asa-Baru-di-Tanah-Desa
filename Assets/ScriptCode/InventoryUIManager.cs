@@ -54,7 +54,28 @@ public class InventoryUIManager : MonoBehaviour
             return;
         }
 
-        // 1. Close any open sub-panel or gameplay panel first
+        // 1. Cancel active building placement first and consume Esc so Pause does not open
+        if (BuildingPlacer.Instance != null &&
+        (BuildingPlacer.Instance.IsPlacing || BuildingPlacer.Instance.WasCanceledThisFrame))
+        {
+            Debug.Log("[InventoryUIManager] Esc canceled building placement.");
+            if (BuildingPlacer.Instance.IsPlacing)
+        {
+            BuildingPlacer.Instance.CancelPlacement();
+        }
+    return;
+    }
+
+        // 2. Close the Build Menu cleanly (resets button animation & exits Drone View)
+        if ((BuildMenuManager.Instance != null && BuildMenuManager.Instance.isMenuOpen) ||
+            (buildMenuPanel != null && buildMenuPanel.activeSelf))
+        {
+            Debug.Log("[InventoryUIManager] Esc closed BuildMenuPanel.");
+            CloseBuildMenu();
+            return;
+        }
+
+        // 3. Close any other open sub-panel or gameplay panel
         if (settingsPanel != null && settingsPanel.activeSelf)
         {
             Debug.Log("[InventoryUIManager] Esc closed SettingsPanel.");
@@ -75,12 +96,7 @@ public class InventoryUIManager : MonoBehaviour
             Debug.Log("[InventoryUIManager] Esc closed WorkerPanel.");
             CloseWorkerPanel();
         }
-        else if (buildMenuPanel != null && buildMenuPanel.activeSelf)
-        {
-            Debug.Log("[InventoryUIManager] Esc closed BuildMenuPanel.");
-            CloseBuildMenu();
-        }
-        // 2. Otherwise toggle the Pause Panel
+        // 4. Otherwise toggle the Pause Panel
         else if (pausePanel != null && pausePanel.activeSelf)
         {
             ClosePausePanel();
@@ -124,7 +140,7 @@ public class InventoryUIManager : MonoBehaviour
         if (TutorialManager.Instance != null) TutorialManager.Instance.OnMissionPanelClosed();
     }
 
-    //  Worker & Build Menu 
+    // Worker & Build Menu
     public void OpenWorkerPanel()
     {
         if (workerPanel != null) workerPanel.SetActive(true);
@@ -145,11 +161,19 @@ public class InventoryUIManager : MonoBehaviour
 
     public void CloseBuildMenu()
     {
-        if (buildMenuPanel != null) buildMenuPanel.SetActive(false);
+        if (BuildMenuManager.Instance != null)
+        {
+            BuildMenuManager.Instance.CloseBuildMenu(hidePanelImmediately: true);
+        }
+        else if (buildMenuPanel != null)
+        {
+            buildMenuPanel.SetActive(false);
+        }
+
         Time.timeScale = 1f;
     }
 
-    //  Pause & Settings 
+    // Pause & Settings
     public void OpenPausePanel()
     {
         if (pausePanel != null) pausePanel.SetActive(true);
@@ -179,6 +203,11 @@ public class InventoryUIManager : MonoBehaviour
 
     public void ReturnToMainMenu()
     {
+        if (SaveManager.Instance != null && SaveManager.Instance.autoSaveOnQuit)
+        {
+            SaveManager.Instance.SaveGame();
+        }
+
         Time.timeScale = 1f;
         SceneManager.LoadScene("MainMenu");
     }

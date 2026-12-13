@@ -5,10 +5,11 @@ using TMPro;
 public class BuildMenuManager : MonoBehaviour
 {
     public static BuildMenuManager Instance;
+
     [Header("Animate for panel open/close")]
     public RectTransform buildMenuRect;
     public Vector2 menuClosedPos = new Vector2(0, -1000);
-    public Vector2 menuOpenPos = new Vector2(0, 0);  
+    public Vector2 menuOpenPos = new Vector2(0, 0);
 
     [Header("Animation Settings")]
     public RectTransform actionButtonsGroup;
@@ -24,7 +25,7 @@ public class BuildMenuManager : MonoBehaviour
 
     [Header("UI References")]
     public GameObject buildMenuPanel;
-    public Transform gridContainer; // The container holding the UI grid
+    public Transform gridContainer;
     public GameObject buildButtonPrefab;
 
     [Header("Available Buildings")]
@@ -40,35 +41,65 @@ public class BuildMenuManager : MonoBehaviour
 
     void Start()
     {
-        buildMenuPanel.SetActive(false);
+        if (buildMenuPanel != null) buildMenuPanel.SetActive(false);
         isMenuOpen = false;
-        PopulateMenu();
         SyncBuildCameraState();
     }
 
     void Update()
     {
+        // Sync state if InventoryUIManager closed BuildMenuPanel externally via Esc
+        if (isMenuOpen && buildMenuPanel != null && !buildMenuPanel.activeSelf)
+        {
+            CloseBuildMenu(hidePanelImmediately: true);
+        }
+
+        // Pressing Esc while placing a building exits placement & drone view
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            bool wasPlacing = BuildingPlacer.Instance != null && BuildingPlacer.Instance.pendingBuilding != null;
+            if (wasPlacing)
+            {
+                BuildingPlacer.Instance.CancelPlacement();
+            }
+
+            if (isMenuOpen)
+            {
+                CloseBuildMenu(hidePanelImmediately: true);
+            }
+        }
+
         // Toggle menu open/close with the 'B' key
         if (Input.GetKeyDown(KeyCode.B))
         {
             ToggleBuildMenu();
         }
+
         if (actionButtonsGroup != null)
         {
             Vector2 targetPosition = isMenuOpen ? buttonOpenPosition : buttonClosedPosition;
-            actionButtonsGroup.anchoredPosition = Vector2.Lerp(actionButtonsGroup.anchoredPosition, targetPosition, Time.deltaTime * animationDuration);
+            actionButtonsGroup.anchoredPosition = Vector2.Lerp(
+                actionButtonsGroup.anchoredPosition,
+                targetPosition,
+                Time.unscaledDeltaTime * animationDuration
+            );
         }
-        if (buildMenuRect != null && buildMenuPanel.activeSelf)
+
+        if (buildMenuRect != null && buildMenuPanel != null && buildMenuPanel.activeSelf)
         {
             Vector2 targetMenuPos = isMenuOpen ? menuOpenPos : menuClosedPos;
-            buildMenuRect.anchoredPosition = Vector2.Lerp(buildMenuRect.anchoredPosition, targetMenuPos, Time.deltaTime * animationDuration);
+            buildMenuRect.anchoredPosition = Vector2.Lerp(
+                buildMenuRect.anchoredPosition,
+                targetMenuPos,
+                Time.unscaledDeltaTime * animationDuration
+            );
+
             if (!isMenuOpen && Vector2.Distance(buildMenuRect.anchoredPosition, menuClosedPos) < 5f)
             {
                 buildMenuPanel.SetActive(false);
             }
         }
 
-        // Automatically exit drone view once building placement finishes or is canceled
         SyncBuildCameraState();
     }
 
@@ -103,7 +134,6 @@ public class BuildMenuManager : MonoBehaviour
             }
             else
             {
-                // Clearly list what is still required to unlock the building
                 string reqText = "Membutuhkan:\n";
                 if (data.requiredTotalPopulation > 0)
                     reqText += $"• Populasi: {currentPop}/{data.requiredTotalPopulation}\n";
@@ -122,23 +152,41 @@ public class BuildMenuManager : MonoBehaviour
         {
             buildingInfoPanel.SetActive(false);
         }
-    } 
+    }
 
     public void ToggleBuildMenu()
     {
-        isMenuOpen = !isMenuOpen;
         if (isMenuOpen)
         {
-            buildMenuPanel.SetActive(true);
-            if (buildMenuRect != null) buildMenuRect.anchoredPosition = menuClosedPos;
-            PopulateMenu();
+            CloseBuildMenu(hidePanelImmediately: false);
         }
         else
         {
-            HideBuildingInfo();
+            isMenuOpen = true;
+            if (buildMenuPanel != null) buildMenuPanel.SetActive(true);
+            if (buildMenuRect != null) buildMenuRect.anchoredPosition = menuClosedPos;
+            PopulateMenu();
+
+            if (BuildingPlacer.Instance != null && BuildingPlacer.Instance.pendingBuilding != null)
+            {
+                BuildingPlacer.Instance.CancelPlacement();
+            }
+
+            SyncBuildCameraState();
+        }
+    }
+
+    public void CloseBuildMenu(bool hidePanelImmediately = true)
+    {
+        isMenuOpen = false;
+        HideBuildingInfo();
+
+        if (hidePanelImmediately && buildMenuPanel != null)
+        {
+            buildMenuPanel.SetActive(false);
         }
 
-        if (isMenuOpen && BuildingPlacer.Instance != null && BuildingPlacer.Instance.pendingBuilding != null)
+        if (BuildingPlacer.Instance != null && BuildingPlacer.Instance.pendingBuilding != null)
         {
             BuildingPlacer.Instance.CancelPlacement();
         }
@@ -148,6 +196,8 @@ public class BuildMenuManager : MonoBehaviour
 
     private void PopulateMenu()
     {
+        if (gridContainer == null || buildButtonPrefab == null) return;
+
         foreach (Transform child in gridContainer) Destroy(child.gameObject);
 
         foreach (BuildingData data in buildingList)
@@ -160,10 +210,15 @@ public class BuildMenuManager : MonoBehaviour
 
     public void SelectBuilding(BuildingData data)
     {
-        buildMenuPanel.SetActive(false);
+        if (buildMenuPanel != null) buildMenuPanel.SetActive(false);
         isMenuOpen = false;
         HideBuildingInfo();
-        BuildingPlacer.Instance.StartPlacement(data);
+
+        if (BuildingPlacer.Instance != null)
+        {
+            BuildingPlacer.Instance.StartPlacement(data);
+        }
+
         SyncBuildCameraState();
     }
 

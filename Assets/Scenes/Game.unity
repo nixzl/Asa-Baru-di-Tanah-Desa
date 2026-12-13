@@ -550,6 +550,7 @@ GameObject:
   - component: {fileID: 122467734}
   - component: {fileID: 122467735}
   - component: {fileID: 122467736}
+  - component: {fileID: 122467737}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -613,6 +614,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 0
   buildMarkerPrefab: {fileID: 0}
+  outOfBoundsColor: {r: 1, g: 0.25, b: 0.25, a: 0.85}
   lastPlacementTime: 0
   pendingBuilding: {fileID: 0}
 --- !u!114 &122467727
@@ -785,10 +787,12 @@ MonoBehaviour:
   sfxSource: {fileID: 289267793}
   mainBGM: {fileID: 8300000, guid: bc2e8e4deeeb37c4c92d8e533b0052b8, type: 3}
   reputationUpSFX: {fileID: 8300000, guid: 7a22490e7573a244b8ecc6566eef8f6b, type: 3}
-  clickSFX: {fileID: 0}
+  clickSFX: {fileID: 8300000, guid: c564ea47d42d6e44e83d2800ec201b1b, type: 3}
   buildingSFX: {fileID: 8300000, guid: 44f7440c9963bd44680eaedf22829b7e, type: 3}
   bgmVolumeSlider: {fileID: 632228196}
   sfxVolumeSlider: {fileID: 1965616464}
+  bgmToggle: {fileID: 0}
+  sfxToggle: {fileID: 0}
 --- !u!114 &122467734
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -873,6 +877,21 @@ MonoBehaviour:
   zoomSpeed: 12
   minZoomDistance: 10
   maxZoomDistance: 42
+--- !u!114 &122467737
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 122467721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96947f01143556242af35a887bfe94d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SaveManager
+  playerTransform: {fileID: 1008097348}
+  autoSaveOnQuit: 1
+  autoSaveOnFocusLost: 0
 --- !u!1 &139310049
 GameObject:
   m_ObjectHideFlags: 0

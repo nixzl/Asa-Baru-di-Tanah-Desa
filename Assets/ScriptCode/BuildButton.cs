@@ -8,6 +8,13 @@ public class BuildButton : MonoBehaviour
     // Link this to the button's OnClick() event in the Inspector
     public void OnClickSelectBuilding()
     {
-        BuildingPlacer.Instance.StartPlacement(buildingToBuild);
+        if (BuildMenuManager.Instance != null)
+        {
+            BuildMenuManager.Instance.SelectBuilding(buildingToBuild);
+        }
+        else if (BuildingPlacer.Instance != null)
+        {
+            BuildingPlacer.Instance.StartPlacement(buildingToBuild);
+        }
     }
 }

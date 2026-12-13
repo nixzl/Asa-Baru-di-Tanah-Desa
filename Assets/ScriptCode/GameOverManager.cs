@@ -106,12 +106,18 @@ public class GameOverManager : MonoBehaviour
     }
 
     // 2. Return to Main Menu
-    public void GoToMainMenu()
+public void GoToMainMenu()
+{
+    PlayClickSFX();
+
+    if (SaveManager.Instance != null && SaveManager.Instance.autoSaveOnQuit)
     {
-        PlayClickSFX();
-        Time.timeScale = 1f;
-        SceneManager.LoadScene(mainMenuSceneName);
+        SaveManager.Instance.SaveGame();
     }
+
+    Time.timeScale = 1f;
+    SceneManager.LoadScene(mainMenuSceneName);
+}
 
     // 3. Restart Current Level
     public void RestartGame()
@@ -124,6 +130,10 @@ public class GameOverManager : MonoBehaviour
             PlayerPrefs.DeleteKey("VillageProgressiveTutorialStage");
             PlayerPrefs.Save();
         }
+        if (SaveManager.Instance != null)
+        {
+            SaveManager.Instance.DeleteSaveFile();
+    }
 
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
