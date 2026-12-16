@@ -278,7 +278,7 @@ TextureImporter:
         serializedVersion: 2
         x: 1158
         y: 981
-        width: 21
+        width: 41
         height: 33
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -290,50 +290,6 @@ TextureImporter:
       bones: []
       spriteID: a7913e22d3b4bb341b8353cf4d177984
       internalID: 1757653662
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: ui_2_Versi 2_9
-      rect:
-        serializedVersion: 2
-        x: 1184
-        y: 989
-        width: 7
-        height: 19
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 7df4456ba60417945b69b6655568b324
-      internalID: 711030669
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: ui_2_Versi 2_10
-      rect:
-        serializedVersion: 2
-        x: 1189
-        y: 982
-        width: 11
-        height: 32
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: b85e1fc7365d73d4fbd9dce69db9508b
-      internalID: 364449086
       vertices: []
       indices: 
       edges: []
@@ -361,57 +317,13 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: ui_2_Versi 2_12
-      rect:
-        serializedVersion: 2
-        x: 1391
-        y: 961
-        width: 30
-        height: 40
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 44d8c41cfa734884fad2cada69e773b7
-      internalID: -1687031322
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: ui_2_Versi 2_13
-      rect:
-        serializedVersion: 2
-        x: 1411
-        y: 951
-        width: 39
-        height: 38
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 0dbdc8bb0142f8646883f61c1d281ca9
-      internalID: 449281695
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
       name: ui_2_Versi 2_14
       rect:
         serializedVersion: 2
         x: 1494
-        y: 887
+        y: 820
         width: 50
-        height: 121
+        height: 188
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -452,10 +364,10 @@ TextureImporter:
       name: ui_2_Versi 2_16
       rect:
         serializedVersion: 2
-        x: 1334
+        x: 1330
         y: 877
-        width: 89
-        height: 104
+        width: 119
+        height: 122
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -559,50 +471,6 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: ui_2_Versi 2_21
-      rect:
-        serializedVersion: 2
-        x: 1385
-        y: 798
-        width: 21
-        height: 33
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 0e7524911a6175846a9efd01272e5c58
-      internalID: -490605539
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: ui_2_Versi 2_22
-      rect:
-        serializedVersion: 2
-        x: 1495
-        y: 824
-        width: 43
-        height: 40
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: c1b2a86e9286760418ed0f1c0c880da4
-      internalID: -1494713024
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
       name: ui_2_Versi 2_23
       rect:
         serializedVersion: 2
@@ -647,35 +515,13 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: ui_2_Versi 2_25
-      rect:
-        serializedVersion: 2
-        x: 1352
-        y: 774
-        width: 31
-        height: 26
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: e34557487fef50747aa94df51aaf782c
-      internalID: 624625363
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
       name: ui_2_Versi 2_26
       rect:
         serializedVersion: 2
-        x: 1387
-        y: 780
-        width: 16
-        height: 17
+        x: 1352
+        y: 747
+        width: 87
+        height: 83
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -686,50 +532,6 @@ TextureImporter:
       bones: []
       spriteID: 6d348ca8310cda94eacf703c5d8de4bc
       internalID: -2002192946
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: ui_2_Versi 2_27
-      rect:
-        serializedVersion: 2
-        x: 1406
-        y: 774
-        width: 33
-        height: 26
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 793c9ed6d640cd04fa4dc41ede6d6240
-      internalID: 2088722112
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: ui_2_Versi 2_28
-      rect:
-        serializedVersion: 2
-        x: 1385
-        y: 746
-        width: 21
-        height: 32
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: f1a4f1cd677bee84b949e0767738be37
-      internalID: 414829957
       vertices: []
       indices: 
       edges: []

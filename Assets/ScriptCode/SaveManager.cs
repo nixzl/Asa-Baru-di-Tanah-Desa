@@ -146,6 +146,8 @@ public class SaveManager : MonoBehaviour
             File.Delete(SaveFilePath);
             Debug.Log("[SaveManager] Save file deleted.");
         }
+        PlayerPrefs.DeleteKey("HasStartedNewGame");
+        PlayerPrefs.Save();
     }
 
     // --- SAVE TO JSON ---
@@ -241,6 +243,8 @@ public class SaveManager : MonoBehaviour
 
         string json = JsonUtility.ToJson(data, prettyPrint: true);
         File.WriteAllText(SaveFilePath, json);
+        PlayerPrefs.SetInt("HasStartedNewGame", 1);
+        PlayerPrefs.Save();
         Debug.Log($"[SaveManager] Autosaved game to: {SaveFilePath}");
     }
 

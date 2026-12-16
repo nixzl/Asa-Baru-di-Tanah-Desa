@@ -36,6 +36,8 @@ public class QuestNPC : MonoBehaviour, Interact
     [Header("NPC Identity")]
     public string npcName = "Kepala Desa";
     public Sprite npcPortrait;
+    [Tooltip("Optional: leave empty to randomly play one of the 3 NPC clips in AudioManager.")]
+    public AudioClip customInteractSFX;
 
     [Header("Missions Offered by This NPC (In Order)")]
     public List<NPCMission> missions = new List<NPCMission>();
@@ -142,6 +144,14 @@ public class QuestNPC : MonoBehaviour, Interact
         if (PlayerAnimator.Instance != null)
         {
             PlayerAnimator.Instance.TriggerInteract(transform.position);
+        }
+
+        if (AudioManager.Instance != null)
+        {
+            if (customInteractSFX != null)
+                AudioManager.Instance.PlaySFX(customInteractSFX);
+            else
+                AudioManager.Instance.PlayNPCInteractSFX();
         }
 
         if (DialogueManager.Instance == null || QuestManager.Instance == null) return;

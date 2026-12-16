@@ -16,6 +16,12 @@ public class AudioManager : MonoBehaviour
     public AudioClip reputationUpSFX;
     public AudioClip clickSFX;
     public AudioClip buildingSFX;
+    public AudioClip pickupRockSFX;
+    public AudioClip workerAssignedSFX;
+    public AudioClip questAcceptedSFX;
+
+    [Tooltip("Assign 3 different NPC interaction sound clips here.")]
+    public AudioClip[] npcInteractSFX = new AudioClip[3];
 
     [Header("Settings UI")]
     public Slider bgmVolumeSlider;
@@ -27,6 +33,8 @@ public class AudioManager : MonoBehaviour
     private const string SFX_VOLUME_KEY = "SFXVolume";
     private const string BGM_ENABLED_KEY = "BGMEnabled";
     private const string SFX_ENABLED_KEY = "SFXEnabled";
+
+    private int lastNPCClipIndex = -1;
 
     void Awake()
     {
@@ -120,15 +128,8 @@ public class AudioManager : MonoBehaviour
     }
 
     // --- SLIDER CALLBACKS ---
-    public void OnBGMSliderChanged(float volume)
-    {
-        SetBGMVolume(volume);
-    }
-
-    public void OnSFXSliderChanged(float volume)
-    {
-        SetSFXVolume(volume);
-    }
+    public void OnBGMSliderChanged(float volume) => SetBGMVolume(volume);
+    public void OnSFXSliderChanged(float volume) => SetSFXVolume(volume);
 
     public void SetBGMVolume(float volume)
     {
@@ -139,11 +140,7 @@ public class AudioManager : MonoBehaviour
         PlayerPrefs.SetInt(BGM_ENABLED_KEY, shouldBeEnabled ? 1 : 0);
         PlayerPrefs.Save();
 
-        if (bgmToggle != null)
-        {
-            bgmToggle.SetIsOnWithoutNotify(shouldBeEnabled);
-        }
-
+        if (bgmToggle != null) bgmToggle.SetIsOnWithoutNotify(shouldBeEnabled);
         ApplyBGMState(clamped, shouldBeEnabled);
     }
 
@@ -156,24 +153,13 @@ public class AudioManager : MonoBehaviour
         PlayerPrefs.SetInt(SFX_ENABLED_KEY, shouldBeEnabled ? 1 : 0);
         PlayerPrefs.Save();
 
-        if (sfxToggle != null)
-        {
-            sfxToggle.SetIsOnWithoutNotify(shouldBeEnabled);
-        }
-
+        if (sfxToggle != null) sfxToggle.SetIsOnWithoutNotify(shouldBeEnabled);
         ApplySFXState(clamped, shouldBeEnabled);
     }
 
     // --- TOGGLE CALLBACKS ---
-    public void OnBGMToggleChanged(bool isOn)
-    {
-        SetBGMEnabled(isOn);
-    }
-
-    public void OnSFXToggleChanged(bool isOn)
-    {
-        SetSFXEnabled(isOn);
-    }
+    public void OnBGMToggleChanged(bool isOn) => SetBGMEnabled(isOn);
+    public void OnSFXToggleChanged(bool isOn) => SetSFXEnabled(isOn);
 
     public void SetBGMEnabled(bool isEnabled)
     {
@@ -181,7 +167,6 @@ public class AudioManager : MonoBehaviour
             ? bgmVolumeSlider.value
             : PlayerPrefs.GetFloat(BGM_VOLUME_KEY, 1f);
 
-        // If re-enabling while slider was dragged to 0, restore default audible volume
         if (isEnabled && currentVol <= 0.001f)
         {
             currentVol = 1f;
@@ -201,7 +186,6 @@ public class AudioManager : MonoBehaviour
             ? sfxVolumeSlider.value
             : PlayerPrefs.GetFloat(SFX_VOLUME_KEY, 1f);
 
-        // If re-enabling while slider was dragged to 0, restore default audible volume
         if (isEnabled && currentVol <= 0.001f)
         {
             currentVol = 1f;
@@ -214,10 +198,7 @@ public class AudioManager : MonoBehaviour
 
         ApplySFXState(currentVol, isEnabled);
 
-        if (isEnabled)
-        {
-            PlayClickSFX();
-        }
+        if (isEnabled) PlayClickSFX();
     }
 
     private void ApplyBGMState(float volume, bool isEnabled)
@@ -239,24 +220,49 @@ public class AudioManager : MonoBehaviour
     }
 
     // --- PLAYBACK HELPERS ---
+    public void PlayQuestAcceptedSFX() => PlaySFX(questAcceptedSFX);
     public void PlaySFX(AudioClip clip)
     {
         if (clip == null || sfxSource == null || sfxSource.mute) return;
         sfxSource.PlayOneShot(clip);
     }
 
-    public void PlayReputationUpSFX()
-    {
-        PlaySFX(reputationUpSFX);
-    }
+    public void PlayReputationUpSFX() => PlaySFX(reputationUpSFX);
+    public void PlayClickSFX() => PlaySFX(clickSFX);
+    public void PlayBuildingSFX() => PlaySFX(buildingSFX);
+    public void PlayPickupRockSFX() => PlaySFX(pickupRockSFX);
+    public void PlayWorkerAssignedSFX() => PlaySFX(workerAssignedSFX);
 
-    public void PlayClickSFX()
+    public void PlayNPCInteractSFX()
     {
-        PlaySFX(clickSFX);
-    }
+        if (npcInteractSFX == null || npcInteractSFX.Length == 0) return;
 
-    public void PlayBuildingSFX()
-    {
-        PlaySFX(buildingSFX);
+        int validCount = 0;
+        for (int i = 0; i < npcInteractSFX.Length; i++)
+        {
+            if (npcInteractSFX[i] != null) validCount++;
+        }
+        if (validCount == 0) return;
+
+        int chosenIndex = Random.Range(0, npcInteractSFX.Length);
+        if (validCount > 1)
+        {
+            int attempts = 0;
+            while ((npcInteractSFX[chosenIndex] == null || chosenIndex == lastNPCClipIndex) && attempts < 12)
+            {
+                chosenIndex = Random.Range(0, npcInteractSFX.Length);
+                attempts++;
+            }
+        }
+        else
+        {
+            while (npcInteractSFX[chosenIndex] == null)
+            {
+                chosenIndex = (chosenIndex + 1) % npcInteractSFX.Length;
+            }
+        }
+
+        lastNPCClipIndex = chosenIndex;
+        PlaySFX(npcInteractSFX[chosenIndex]);
     }
 }

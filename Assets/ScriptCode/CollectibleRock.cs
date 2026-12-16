@@ -53,6 +53,10 @@ public class CollectibleRock : MonoBehaviour, Interact
                     ResourceManager.Instance.AddWheat(collectedAmount);
                     break;
             }
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayPickupRockSFX();
+            }
         }
 
         // 3. Update active CollectResource quests in QuestManager

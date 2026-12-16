@@ -10,6 +10,12 @@ public class MainMenuManager : MonoBehaviour
     [Tooltip("Exact name of your gameplay scene in Build Settings (e.g. 'main').")]
     public string gameplaySceneName = "main";
 
+    [Header("Menu Panels")]
+    [Tooltip("Assign 'SettPanel' from the Canvas hierarchy.")]
+    public GameObject settingsPanel;
+    [Tooltip("Optional: Assign 'Credits' panel from the Canvas hierarchy.")]
+    public GameObject creditsPanel;
+
     [Header("Save / Continue UI")]
     [Tooltip("Assign your 'LANJUTKAN' / Continue button here.")]
     public Button continueButton;
@@ -25,7 +31,25 @@ public class MainMenuManager : MonoBehaviour
 
     void Start()
     {
+        if (settingsPanel != null) settingsPanel.SetActive(false);
+        if (creditsPanel != null) creditsPanel.SetActive(false);
+
         RefreshContinueButton();
+    }
+
+    void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (settingsPanel != null && settingsPanel.activeSelf)
+            {
+                CloseSettingsPanel();
+            }
+            else if (creditsPanel != null && creditsPanel.activeSelf)
+            {
+                CloseCreditsPanel();
+            }
+        }
     }
 
     private void CacheContinueButtonColors()
@@ -54,12 +78,10 @@ public class MainMenuManager : MonoBehaviour
         bool hasSave = File.Exists(SaveFilePath);
         continueButton.interactable = hasSave;
 
-        // Also update the Button's ColorBlock disabledColor so Unity doesn't override the tint
         ColorBlock colors = continueButton.colors;
         colors.disabledColor = disabledTintColor;
         continueButton.colors = colors;
 
-        // Grey out every child Graphic (button background, icon, and TextMeshPro label)
         foreach (var pair in originalButtonColors)
         {
             if (pair.Key == null) continue;
@@ -76,7 +98,30 @@ public class MainMenuManager : MonoBehaviour
         }
     }
 
-    // Link to "MULAI" (New Game) — deletes old save and starts fresh
+    // --- SETTINGS & CREDITS PANELS ---
+    public void OpenSettingsPanel()
+    {
+        if (creditsPanel != null) creditsPanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(true);
+    }
+
+    public void CloseSettingsPanel()
+    {
+        if (settingsPanel != null) settingsPanel.SetActive(false);
+    }
+
+    public void OpenCreditsPanel()
+    {
+        if (settingsPanel != null) settingsPanel.SetActive(false);
+        if (creditsPanel != null) creditsPanel.SetActive(true);
+    }
+
+    public void CloseCreditsPanel()
+    {
+        if (creditsPanel != null) creditsPanel.SetActive(false);
+    }
+
+    // --- GAME START / CONTINUE / QUIT ---
     public void StartNewGame()
     {
         if (File.Exists(SaveFilePath))
@@ -92,13 +137,11 @@ public class MainMenuManager : MonoBehaviour
         SceneManager.LoadScene(gameplaySceneName);
     }
 
-    // Alias so any button already pointing to StartGame() continues working
     public void StartGame()
     {
         StartNewGame();
     }
 
-    // Link to "LANJUTKAN" (Continue) — loads village_save.json on scene start
     public void ContinueGame()
     {
         if (!File.Exists(SaveFilePath)) return;
@@ -113,7 +156,6 @@ public class MainMenuManager : MonoBehaviour
         Application.Quit();
     }
 
-    // Right-click MainMenuManager in the Inspector to test the greyed-out state
     [ContextMenu("Delete Save File (Test Greyed Out)")]
     public void DeleteSaveForTesting()
     {

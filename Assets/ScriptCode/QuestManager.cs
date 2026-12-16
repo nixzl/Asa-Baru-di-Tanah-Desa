@@ -555,6 +555,11 @@ public class QuestManager : MonoBehaviour
             quests.Add(newQuest);
         }
 
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayQuestAcceptedSFX();
+        }
+
         if (newQuest.category == QuestCategory.MisiUtama) isMainDropdownOpen = true;
         else isSideDropdownOpen = true;
 

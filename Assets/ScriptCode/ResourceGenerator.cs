@@ -70,6 +70,9 @@ public class ResourceGenerator : MonoBehaviour, Interact
         remainingSeconds = totalWorkSeconds;
         isWorking = true;
 
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayWorkerAssignedSFX();
+
         if (BuildingUIManager.Instance != null)
             BuildingUIManager.Instance.RegisterActiveBuilding(this);
 
@@ -102,11 +105,18 @@ public class ResourceGenerator : MonoBehaviour, Interact
         }
         else if (difference > 0)
         {
+            bool addedAny = false;
             for (int i = 0; i < difference; i++)
             {
                 if (ResourceManager.Instance.AssignWorker())
+                {
                     assignedWorkers++;
+                    addedAny = true;
+                }
             }
+
+            if (addedAny && AudioManager.Instance != null)
+                AudioManager.Instance.PlayWorkerAssignedSFX();
         }
     }
 
