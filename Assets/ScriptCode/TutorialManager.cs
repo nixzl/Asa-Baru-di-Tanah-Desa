@@ -72,6 +72,7 @@ public class TutorialManager : MonoBehaviour
 
     private TutorialStage currentStage = TutorialStage.Step1_WelcomeAndMove;
     private bool isPanelVisible = false;
+    private bool wasPaused = false;
     private float autoClearTimer = -1f;
     private int lastNextClickFrame = -1;
     private Coroutine delayedStepCoroutine;
@@ -123,6 +124,20 @@ public class TutorialManager : MonoBehaviour
 
     void Update()
     {
+        // Hide the tutorial completely while Pause or Settings is open, then restore when closed
+        if (IsPauseOpen())
+        {
+            wasPaused = true;
+            HideForPause();
+            return;
+        }
+
+        if (wasPaused)
+        {
+            wasPaused = false;
+            RestoreAfterPause();
+        }
+
         UpdatePanelFade();
         UpdateAdaptivePanelPosition();
         UpdateHighlightsAndPointers();
@@ -146,6 +161,56 @@ public class TutorialManager : MonoBehaviour
             {
                 ClearTutorial();
             }
+        }
+    }
+
+    private bool IsPauseOpen()
+    {
+        if (InventoryUIManager.Instance == null) return false;
+
+        bool pauseActive = InventoryUIManager.Instance.pausePanel != null &&
+                           InventoryUIManager.Instance.pausePanel.activeInHierarchy;
+        bool settingsActive = InventoryUIManager.Instance.settingsPanel != null &&
+                              InventoryUIManager.Instance.settingsPanel.activeInHierarchy;
+
+        return pauseActive || settingsActive;
+    }
+
+    private void HideForPause()
+    {
+        HideAllHighlights();
+
+        if (tutorialPanel != null && tutorialPanel.activeSelf)
+        {
+            tutorialPanel.SetActive(false);
+        }
+
+        if (tutorialCanvasGroup != null)
+        {
+            tutorialCanvasGroup.alpha = 0f;
+            tutorialCanvasGroup.blocksRaycasts = false;
+        }
+    }
+
+    private void RestoreAfterPause()
+    {
+        if (!isPanelVisible || currentStage == TutorialStage.Step14_Cleared) return;
+
+        if (tutorialPanel != null && !tutorialPanel.activeSelf)
+        {
+            tutorialPanel.SetActive(true);
+        }
+
+        if (tutorialCanvasGroup != null)
+        {
+            tutorialCanvasGroup.alpha = 1f;
+            tutorialCanvasGroup.blocksRaycasts = true;
+        }
+
+        if (tutorialPanelRect != null)
+        {
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(tutorialPanelRect);
         }
     }
 
@@ -400,9 +465,13 @@ public class TutorialManager : MonoBehaviour
     {
         SaveStage(stage);
 
-        if (tutorialPanel != null) tutorialPanel.SetActive(true);
         isPanelVisible = true;
         autoClearTimer = -1f;
+
+        if (tutorialPanel != null)
+        {
+            tutorialPanel.SetActive(!IsPauseOpen());
+        }
 
         bool showNextBtn = false;
         string btnLabel = "Lanjut";
@@ -501,7 +570,7 @@ public class TutorialManager : MonoBehaviour
         if (nextButton != null) nextButton.gameObject.SetActive(showNextBtn);
         if (nextButtonText != null) nextButtonText.text = btnLabel;
 
-        if (tutorialPanelRect != null)
+        if (tutorialPanelRect != null && !IsPauseOpen())
         {
             Canvas.ForceUpdateCanvases();
             LayoutRebuilder.ForceRebuildLayoutImmediate(tutorialPanelRect);
@@ -527,9 +596,12 @@ public class TutorialManager : MonoBehaviour
 
     private void HideAllHighlights()
     {
-        if (highlightFrame != null) highlightFrame.gameObject.SetActive(false);
-        if (uiPointerArrow != null) uiPointerArrow.gameObject.SetActive(false);
-        if (npcPointerArrow != null) npcPointerArrow.gameObject.SetActive(false);
+        if (highlightFrame != null && highlightFrame.gameObject.activeSelf)
+            highlightFrame.gameObject.SetActive(false);
+        if (uiPointerArrow != null && uiPointerArrow.gameObject.activeSelf)
+            uiPointerArrow.gameObject.SetActive(false);
+        if (npcPointerArrow != null && npcPointerArrow.gameObject.activeSelf)
+            npcPointerArrow.gameObject.SetActive(false);
     }
 
     private void StartDelayedStage(float delay, TutorialStage nextStage)
@@ -549,7 +621,16 @@ public class TutorialManager : MonoBehaviour
 
     private IEnumerator DelayedShowRoutine(float delay, TutorialStage nextStage)
     {
-        yield return new WaitForSecondsRealtime(delay);
+        float elapsed = 0f;
+        while (elapsed < delay)
+        {
+            if (!IsPauseOpen())
+            {
+                elapsed += Time.unscaledDeltaTime;
+            }
+            yield return null;
+        }
+
         delayedStepCoroutine = null;
         ShowStage(nextStage);
     }

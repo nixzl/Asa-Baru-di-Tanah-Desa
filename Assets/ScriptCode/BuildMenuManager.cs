@@ -68,7 +68,7 @@ public class BuildMenuManager : MonoBehaviour
                 CloseBuildMenu(hidePanelImmediately: true);
             }
         }
-
+        bool isPaused = InventoryUIManager.Instance != null && InventoryUIManager.Instance.IsPauseOrSettingsOpen;
         // Toggle menu open/close with the 'B' key
         if (Input.GetKeyDown(KeyCode.B))
         {
@@ -156,6 +156,8 @@ public class BuildMenuManager : MonoBehaviour
 
     public void ToggleBuildMenu()
     {
+    if (InventoryUIManager.Instance != null && InventoryUIManager.Instance.IsPauseOrSettingsOpen)
+        return;
         if (isMenuOpen)
         {
             CloseBuildMenu(hidePanelImmediately: false);

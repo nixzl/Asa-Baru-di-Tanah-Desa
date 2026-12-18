@@ -22,10 +22,17 @@ public class MainMenuManager : MonoBehaviour
     public Color disabledTintColor = new Color(0.55f, 0.55f, 0.55f, 0.65f);
 
     private readonly Dictionary<Graphic, Color> originalButtonColors = new Dictionary<Graphic, Color>();
+    private const string HAS_STARTED_GAME_KEY = "HasStartedNewGame";
     private string SaveFilePath => Path.Combine(Application.persistentDataPath, "village_save.json");
 
     void Awake()
     {
+        if (continueButton == null)
+        {
+            Transform found = transform.Find("Continue");
+            if (found != null) continueButton = found.GetComponent<Button>();
+        }
+
         CacheContinueButtonColors();
     }
 
@@ -52,6 +59,15 @@ public class MainMenuManager : MonoBehaviour
         }
     }
 
+    public bool CanContinueGame()
+    {
+        bool hasStarted = PlayerPrefs.GetInt(HAS_STARTED_GAME_KEY, 0) == 1;
+        if (!hasStarted || !File.Exists(SaveFilePath)) return false;
+
+        FileInfo info = new FileInfo(SaveFilePath);
+        return info.Length > 10;
+    }
+
     private void CacheContinueButtonColors()
     {
         if (continueButton == null) return;
@@ -68,15 +84,19 @@ public class MainMenuManager : MonoBehaviour
 
     public void RefreshContinueButton()
     {
-        if (continueButton == null) return;
+        if (continueButton == null)
+        {
+            Debug.LogWarning("[MainMenuManager] Continue Button is not assigned in the Inspector!");
+            return;
+        }
 
         if (originalButtonColors.Count == 0)
         {
             CacheContinueButtonColors();
         }
 
-        bool hasSave = File.Exists(SaveFilePath);
-        continueButton.interactable = hasSave;
+        bool canContinue = CanContinueGame();
+        continueButton.interactable = canContinue;
 
         ColorBlock colors = continueButton.colors;
         colors.disabledColor = disabledTintColor;
@@ -86,7 +106,7 @@ public class MainMenuManager : MonoBehaviour
         {
             if (pair.Key == null) continue;
 
-            if (hasSave)
+            if (canContinue)
             {
                 pair.Key.color = pair.Value;
             }
@@ -130,6 +150,7 @@ public class MainMenuManager : MonoBehaviour
         }
 
         PlayerPrefs.DeleteKey("VillageProgressiveTutorialStage");
+        PlayerPrefs.SetInt(HAS_STARTED_GAME_KEY, 1);
         PlayerPrefs.Save();
 
         SaveManager.LoadSaveOnSceneStart = false;
@@ -144,7 +165,7 @@ public class MainMenuManager : MonoBehaviour
 
     public void ContinueGame()
     {
-        if (!File.Exists(SaveFilePath)) return;
+        if (!CanContinueGame()) return;
 
         SaveManager.LoadSaveOnSceneStart = true;
         Time.timeScale = 1f;
@@ -156,14 +177,19 @@ public class MainMenuManager : MonoBehaviour
         Application.Quit();
     }
 
-    [ContextMenu("Delete Save File (Test Greyed Out)")]
+    [ContextMenu("Reset All Save Data (Test First-Time Launch)")]
     public void DeleteSaveForTesting()
     {
         if (File.Exists(SaveFilePath))
         {
             File.Delete(SaveFilePath);
-            Debug.Log("[MainMenuManager] Save file deleted.");
         }
+
+        PlayerPrefs.DeleteKey(HAS_STARTED_GAME_KEY);
+        PlayerPrefs.DeleteKey("VillageProgressiveTutorialStage");
+        PlayerPrefs.Save();
+
+        Debug.Log("[MainMenuManager] All save data cleared for first-time launch test.");
         RefreshContinueButton();
     }
 }
